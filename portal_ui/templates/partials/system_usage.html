@@ -1,0 +1,22 @@
+{% import "macros.html" as m %}
+{% set peak = (usage.rows | map(attribute='requests') | max) if usage.rows else 0 %}
+<div class="stats">
+  {{ m.stat("Active users", usage.active_users, "made a request in the last " ~ usage.days ~ " day(s)") }}
+  {{ m.stat("Total users", usage.total_users, "excluding deleted") }}
+  {{ m.stat("Models in use", usage.rows | selectattr('users') | list | length, "with at least one user") }}
+  {{ m.stat("Idle models", usage.rows | rejectattr('users') | list | length, "registered, no traffic") }}
+</div>
+<section class="card">
+  <table><thead><tr><th>Model</th><th>Service</th><th>Status</th><th class="num">Users</th><th class="num">Granted</th><th class="num">Requests</th><th class="bar-cell">Share</th><th class="num">Tokens</th><th class="num">Error rate</th></tr></thead><tbody>
+  {% for r in usage.rows %}
+    <tr>
+      <td>{{ r.model_name }}</td><td>{{ r.service }}</td>
+      <td>{% if r.status %}{{ m.badge(r.status, 'ok' if r.status == 'downloaded' else ('err' if r.status == 'failed' else '')) }}{% else %}{{ m.badge("unregistered", "warn") }}{% endif %}</td>
+      <td class="num"><strong>{{ r.users }}</strong></td><td class="num">{{ r.granted_users }}</td><td class="num">{{ r.requests }}</td>
+      <td class="bar-cell"><progress max="{{ peak or 1 }}" value="{{ r.requests }}" aria-label="Share of busiest model"></progress></td>
+      <td class="num">{{ r.tokens }}</td>
+      <td class="num">{{ m.badge(r.error_rate ~ '%', 'err' if r.error_rate >= 10 else ('warn' if r.error_rate >= 2 else 'ok')) if r.requests else '—' }}</td>
+    </tr>
+  {% else %}<tr><td colspan="9" class="empty">No models or traffic yet.</td></tr>{% endfor %}
+  </tbody></table>
+</section>

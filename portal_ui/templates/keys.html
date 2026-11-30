@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}API keys{% endblock %}
+{% block content %}
+{% call m.header("API keys") %}{% endcall %}
+<p class="muted">Use a key as <code>Authorization: Bearer &lt;key&gt;</code> against <code>/v1</code> (OpenAI-compatible), <code>/api/v1/llm</code>, <code>/api/v1/tts</code> and <code>/api/v1/stt</code>.</p>
+{% if services %}
+<section class="card">
+  <div class="card-head"><h2>Create a key</h2><span class="muted small">One key per service. A key can only call the models you select.</span></div>
+  <form hx-post="/portal/keys" hx-target="#keys" class="inline" data-key-form data-started='{{ started | tojson }}'>
+    <label>Name <input name="name" required maxlength="100"></label>
+    <label>Service <select name="service" data-key-service>{% for s in services %}<option value="{{ s }}">{{ s | upper }}</option>{% endfor %}</select></label>
+    <fieldset data-key-models class="grow"><legend>Models (registered and started)</legend></fieldset>
+    <button type="submit">Create key</button>
+  </form>
+  <p class="muted small" data-key-empty hidden>No started model is available for this service. Ask an administrator to start one on the Models page.</p>
+</section>
+{% else %}<p class="flash error">No services have been granted to your account. Ask an administrator for access.</p>{% endif %}
+<div id="keys">{% include "partials/keys_table.html" %}</div>
+{% endblock %}

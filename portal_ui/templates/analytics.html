@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+{% call m.header("Analytics", "Who used which service, when, for how long and for what.") %}{% endcall %}
+<form id="filters" class="card inline" hx-get="/portal/analytics/summary" hx-target="#summary" hx-trigger="load, change" hx-include="this" data-analytics-filters>
+  <label>User <select name="user_id"><option value="">All</option>{% for u in users %}<option value="{{ u.id }}">{{ u.email }}</option>{% endfor %}</select></label>
+  <label>Service <select name="service"><option value="">All</option><option>llm</option><option>tts</option><option>stt</option></select></label>
+  <label>Period <select name="days"><option value="1">24 hours</option><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label>
+  <label>Outcome <select name="status"><option value="">All</option><option value="ok">Success</option><option value="error">Errors</option></select></label>
+</form>
+<div id="summary"></div>
+<section class="card"><div class="card-head"><h2>Requests over time</h2></div><div class="chart-box short"><canvas data-chart-url="/api/v1/admin/analytics/timeseries" data-chart-filters="#filters" data-series="requests,errors" aria-label="Requests over time"></canvas></div></section>
+<section class="card">
+  <h2>Activity log</h2>
+  <div id="logs" hx-get="/portal/analytics/logs" hx-trigger="load, change from:#filters" hx-include="#filters">Loading…</div>
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% import "macros.html" as m %}
+<table><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Status</th><th>Last sign-in</th></tr></thead><tbody>
+{% for u in users %}
+  <tr>
+    <td><a href="/portal/users/{{ u.id }}">{{ u.email }}</a></td><td>{{ u.full_name }}</td><td>{{ u.role }}</td>
+    <td>{% if u.deleted_at %}<span class="badge err">deleted</span>
+        {% elif not u.is_active %}<span class="badge err">inactive</span>
+        {% else %}<span class="badge ok">active</span>{% endif %}</td>
+    <td>{{ m.dt(u.last_login_at) }}</td>
+  </tr>
+{% else %}<tr><td colspan="5" class="muted">No users found.</td></tr>{% endfor %}
+</tbody></table>
+{{ m.pager("/portal/users/table", "#users", page, size, total, "#user-filters") }}

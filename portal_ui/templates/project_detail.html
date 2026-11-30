@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+{% set base = '/portal/projects/' ~ project.id %}
+{% set can_edit = project.access != 'view' %}
+{% set can_manage = project.access == 'manage' %}
+<p><a href="/portal/projects">← All projects</a></p>
+{% call m.header(project.name, project.description) %}<div class="actions">{{ m.badge('all staff', 'info') if project.visibility == 'staff' else m.badge('private') }} {{ m.badge('your access: ' ~ project.access) }}</div>{% endcall %}
+<section class="card">
+  <h2>Repository</h2>
+  <p>{{ m.repo(project.github_url) }}</p>
+  <p class="muted small">Owned by {{ project.owner_email }} · updated {{ m.dt(project.updated_at) }}</p>
+  {% if can_edit %}
+  <form hx-post="{{ base }}/details">
+    <label>Name <input name="name" value="{{ project.name }}" required maxlength="120"></label>
+    <label>GitHub repository <input type="url" name="github_url" value="{{ project.github_url }}" required maxlength="300"></label>
+    <label>Description <textarea name="description" maxlength="1000" rows="3">{{ project.description }}</textarea></label>
+    <div class="actions"><button type="submit">Save</button></div>
+  </form>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>README files</h2>
+  {% if readmes %}
+  <table><thead><tr><th>File</th><th>Source</th><th>Updated</th></tr></thead><tbody>
+  {% for r in readmes %}<tr><td><a href="{{ base }}/readmes/{{ r.id }}">{{ r.filename }}</a></td><td>{{ r.source }}</td><td>{{ m.dt(r.updated_at) }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<p class="muted">No README files yet.</p>{% endif %}
+</section>
+{% if can_edit %}
+<div class="grid">
+  <section class="card">
+    <h2>Import from GitHub</h2>
+    <p class="muted small">Copies the repository's README into <code>README.md</code>. Public repositories only.</p>
+    <form hx-post="{{ base }}/readmes/import" hx-disabled-elt="find button">
+      <label class="check"><input type="checkbox" name="overwrite" value="true"> Replace the existing README.md</label>
+      <div class="actions"><button type="submit">Import README</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Upload a file</h2>
+    <p class="muted small">A UTF-8 <code>.md</code> or <code>.markdown</code> file.</p>
+    <form hx-post="{{ base }}/readmes/upload" hx-encoding="multipart/form-data" hx-disabled-elt="find button">
+      <label>File <input type="file" name="file" accept=".md,.markdown" required></label>
+      <div class="actions"><button type="submit">Upload</button></div>
+    </form>
+  </section>
+</div>
+<section class="card">
+  <h2>Write a README</h2>
+  <form hx-post="{{ base }}/readmes">
+    <label>File name <input name="filename" required maxlength="120" placeholder="SETUP.md"></label>
+    <label>Content (markdown) <textarea name="content" class="editor" required></textarea></label>
+    <div class="actions"><button type="submit">Add README</button></div>
+  </form>
+</section>
+{% endif %}
+{% if can_manage %}
+<section class="card">
+  <h2>Sharing</h2>
+  <form hx-post="{{ base }}/visibility" class="inline">
+    <label>Who can view <select name="visibility">
+      <option value="private" {{ 'selected' if project.visibility == 'private' }}>Only the owner and people listed below</option>
+      <option value="staff" {{ 'selected' if project.visibility == 'staff' }}>All signed-in staff (read only)</option>
+    </select></label>
+    <button type="submit" class="secondary">Save visibility</button>
+  </form>
+  <form hx-post="{{ base }}/members" hx-target="#members" class="inline">
+    <label class="grow">Email <input type="email" name="email" required></label>
+    <label>Permission <select name="permission"><option value="view">Can view</option><option value="edit">Can edit</option></select></label>
+    <button type="submit">Share</button>
+  </form>
+  <div id="members">{% with project_id = project.id %}{% include "partials/project_members.html" %}{% endwith %}</div>
+</section>
+<section class="card">
+  <h2>Delete project</h2>
+  <p class="muted">Removes the project, its README files and its sharing. The GitHub repository is not touched. This cannot be undone.</p>
+  <div class="actions"><button class="danger" hx-delete="{{ base }}" hx-confirm="Delete {{ project.name }}? This cannot be undone.">Delete project</button></div>
+</section>
+{% endif %}
+{% endblock %}

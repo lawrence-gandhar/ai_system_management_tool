@@ -1,0 +1,11 @@
+{% if members %}
+<table><thead><tr><th>Email</th><th>Name</th><th>Permission</th><th></th></tr></thead><tbody>
+{% for member in members %}
+  <tr>
+    <td>{{ member.email }}</td><td>{{ member.full_name }}</td><td>can {{ member.permission }}</td>
+    <td><button class="danger secondary" hx-delete="/portal/projects/{{ project_id }}/members/{{ member.user_id }}" hx-target="#members"
+        hx-confirm="Stop sharing with {{ member.email }}?">Remove</button></td>
+  </tr>
+{% endfor %}
+</tbody></table>
+{% else %}<p class="muted">Not shared with anyone individually. To change a person's permission, share with them again.</p>{% endif %}

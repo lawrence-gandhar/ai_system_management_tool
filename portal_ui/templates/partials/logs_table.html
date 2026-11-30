@@ -1,0 +1,15 @@
+{% import "macros.html" as m %}
+<table><thead><tr><th>When (UTC)</th><th>User</th><th>Service</th><th>Action</th><th>Model</th><th class="num">Duration</th><th>Status</th><th>Usage</th><th></th></tr></thead><tbody>
+{% for l in logs %}
+  <tr>
+    <td>{{ m.dts(l.ts) }}</td>
+    <td>{{ l.user_email or '(deleted)' }}{% if l.auth_type == 'api_key' %}<br><span class="muted small">API key: {{ l.api_key_name or '(deleted)' }}</span>{% endif %}</td>
+    <td>{{ l.service }}</td><td>{{ l.endpoint }}</td><td>{{ l.model_name or '—' }}</td>
+    <td class="num">{{ m.elapsed(l.latency_ms) }}</td>
+    <td><span class="badge {{ 'ok' if l.status_code < 400 else 'err' }}">{{ l.status_code }}</span> {{ l.error_code or '' }}</td>
+    <td>{% if l.prompt_tokens + l.completion_tokens %}{{ l.prompt_tokens + l.completion_tokens }} tokens{% elif l.characters %}{{ l.characters }} chars{% elif l.audio_seconds %}{{ l.audio_seconds | round(2) }} s audio{% else %}—{% endif %}</td>
+    <td><button type="button" class="secondary" hx-get="/portal/analytics/logs/{{ l.id }}" hx-target="closest tr" hx-swap="afterend" hx-trigger="click once">Details</button></td>
+  </tr>
+{% else %}<tr><td colspan="9" class="muted">No requests match.</td></tr>{% endfor %}
+</tbody></table>
+{{ m.pager("/portal/analytics/logs", "#logs", page, size, total, "#filters") }}

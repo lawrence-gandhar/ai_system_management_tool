@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Logs{% endblock %}
+{% block content %}
+{% call m.header("Logs", "Audit, application and access logs of every section, read from the log files on demand.") %}{% endcall %}
+{% include "partials/log_view.html" %}
+{% endblock %}

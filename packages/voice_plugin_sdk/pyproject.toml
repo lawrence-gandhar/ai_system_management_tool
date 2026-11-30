@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voice-plugin-sdk"
+version = "0.1.0"
+description = "Shared contracts for voice platform plug-in packages"
+requires-python = ">=3.14"
+dependencies = ["fastapi", "pydantic>=2", "pydantic-settings", "huggingface_hub", "anyio"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

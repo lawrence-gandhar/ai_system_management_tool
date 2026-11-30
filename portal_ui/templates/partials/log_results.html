@@ -1,0 +1,4 @@
+{% if form.live %}{% include "partials/log_poll.html" %}{% endif %}
+<div id="log-rows">{% include "partials/log_rows.html" %}</div>
+{% if not page.items %}<p class="empty">{{ 'No matches in the part searched so far.' if page.partial else 'No log entries match.' }}</p>{% endif %}
+{% include "partials/log_older.html" %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+{% call m.header("Projects", "Keep each project's GitHub repository and README files together, and share them.") %}{% endcall %}
+<section class="card">
+  <h2>Add a project</h2>
+  <form hx-post="/portal/projects" class="inline">
+    <label>Name <input name="name" required maxlength="120"></label>
+    <label class="grow">GitHub repository <input type="url" name="github_url" required maxlength="300" placeholder="https://github.com/owner/repository"></label>
+    <label class="grow">Description <input name="description" maxlength="1000"></label>
+    <button type="submit">Add project</button>
+  </form>
+  <p class="muted small">A new project is private until you share it.</p>
+</section>
+<section class="card">
+  <div id="project-filters" class="row">
+    <input type="search" name="q" placeholder="Search projects" maxlength="100" aria-label="Search projects" hx-get="/portal/projects/table"
+           hx-trigger="input changed delay:300ms" hx-target="#projects" hx-include="#project-filters">
+    <select name="scope" aria-label="Show" hx-get="/portal/projects/table" hx-trigger="change" hx-target="#projects" hx-include="#project-filters">
+      <option value="all">All projects</option><option value="mine">My projects</option><option value="shared">Shared with me</option>
+    </select>
+  </div>
+  <div id="projects" hx-get="/portal/projects/table" hx-trigger="load" hx-include="#project-filters">Loading…</div>
+</section>
+{% endblock %}

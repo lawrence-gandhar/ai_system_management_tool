@@ -1,0 +1,1 @@
+<div id="log-poll" class="status-line" hx-get="/portal/logs/tail" hx-trigger="every 3s" hx-include="#log-filters" hx-vals='{{ {"after": page.tail_cursor} | tojson }}' hx-target="this" hx-swap="outerHTML"><span class="live"></span>Live · refreshes every 3s</div>

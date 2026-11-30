@@ -1,0 +1,11 @@
+{% for row in page.items %}
+<details class="log-row">
+  <summary>
+    <time>{{ row.ts[:10] }} {{ row.ts[11:23] }}</time>
+    <span class="badge {{ {'debug': '', 'info': 'info', 'warning': 'warn', 'error': 'err', 'critical': 'err'}[row.level] }}">{{ row.level }}</span>
+    <span class="log-stream">{{ row.section }}/{{ row.kind }}</span>
+    <span class="log-message">{% if row.actor_id %}<strong>{{ actors.get(row.actor_id, row.actor_id) }}</strong> · {% endif %}{% if row.action %}<strong>{{ row.action }}</strong> {% endif %}{% if row.message != row.action %}{{ row.message }}{% if row.truncated %}…{% endif %}{% endif %}</span>
+  </summary>
+  <div class="log-detail" hx-get="/portal/logs/entry/{{ row.id }}" hx-trigger="toggle once from:closest details" hx-target="this" hx-swap="innerHTML"><div class="skeleton"></div></div>
+</details>
+{% endfor %}

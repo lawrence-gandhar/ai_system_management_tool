@@ -1,0 +1,12 @@
+{% import "macros.html" as m %}
+<table><thead><tr><th>Project</th><th>Repository</th><th>Owner</th><th>Visibility</th><th>Your access</th><th>Updated</th></tr></thead><tbody>
+{% for p in projects %}
+  <tr>
+    <td><a href="/portal/projects/{{ p.id }}">{{ p.name }}</a>{% if p.description %}<br><span class="muted small">{{ p.description | truncate(100) }}</span>{% endif %}</td>
+    <td>{{ m.repo(p.github_url) }}</td><td>{{ p.owner_email }}</td>
+    <td>{{ m.badge('all staff', 'info') if p.visibility == 'staff' else m.badge('private') }}</td>
+    <td>{{ p.access }}</td><td>{{ m.dt(p.updated_at) }}</td>
+  </tr>
+{% else %}<tr><td colspan="6" class="muted">No projects found.</td></tr>{% endfor %}
+</tbody></table>
+{{ m.pager("/portal/projects/table", "#projects", page, size, total, "#project-filters") }}

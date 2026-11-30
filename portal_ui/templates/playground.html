@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Playground{% endblock %}
+{% block content %}
+{% call m.header("Playground", "Try the LLM, text-to-speech and speech-to-text services.") %}{% endcall %}
+<div class="grid">
+  <section class="card">
+    <h2>Chat (LLM)</h2>
+    {% if by_task.llm %}
+    <form data-playground="llm">
+      <label>Model <select name="model">{% for m in by_task.llm %}<option>{{ m.name }}</option>{% endfor %}</select></label>
+      <label>Prompt <textarea name="prompt" rows="4" required maxlength="20000"></textarea></label>
+      <button type="submit">Send</button>
+      <button type="button" class="secondary" data-stop hidden>Stop</button>
+    </form>
+    <pre class="output" data-output="llm"></pre>
+    {% else %}<p class="muted">No LLM model is available to you right now. It may not be started or granted — ask an administrator.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Text to speech</h2>
+    {% if by_task.tts %}
+    <form data-playground="tts">
+      <label>Model <select name="model">{% for m in by_task.tts %}<option>{{ m.name }}</option>{% endfor %}</select></label>
+      <label>Text <textarea name="text" rows="4" required maxlength="5000"></textarea></label>
+      <button type="submit">Speak</button>
+    </form>
+    <audio controls data-output="tts" hidden></audio>
+    {% else %}<p class="muted">No TTS model is available to you right now. It may not be started or granted — ask an administrator.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Speech to text</h2>
+    {% if by_task.stt %}
+    <form data-playground="stt">
+      <label>Model <select name="model">{% for m in by_task.stt %}<option>{{ m.name }}</option>{% endfor %}</select></label>
+      <label>Audio file <input type="file" name="file" accept="audio/*,video/webm,video/mp4"></label>
+      <div class="row"><button type="button" class="secondary" data-record>Record</button><span class="muted" data-record-status></span></div>
+      <button type="submit">Transcribe</button>
+    </form>
+    <pre class="output" data-output="stt"></pre>
+    {% else %}<p class="muted">No STT model is available to you right now. It may not be started or granted — ask an administrator.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+<div class="log-older">
+  {% if page.partial %}<span class="muted small">Searched back to {{ page.searched_to[:19] | replace('T', ' ') }} UTC so far.</span>{% endif %}
+  {% if page.skipped %}<span class="badge warn">{{ page.skipped }} unreadable lines or blocks skipped</span>{% endif %}
+  {% if page.next_cursor %}<button type="button" class="secondary" hx-get="/portal/logs/results" hx-include="#log-filters" hx-vals='{{ {"cursor": page.next_cursor} | tojson }}' hx-target="closest .log-older" hx-swap="outerHTML">{{ 'Keep searching' if page.partial else 'Load older' }}</button>{% endif %}
+</div>

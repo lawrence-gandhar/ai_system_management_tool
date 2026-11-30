@@ -1,0 +1,40 @@
+{% import "macros.html" as m %}
+{% if not status %}
+<section class="card"><p class="muted">{% if monitor_enabled %}Waiting for the first health check…{% else %}Runtime monitoring is disabled (RUNTIME_MONITOR_ENABLED=false).{% endif %}</p></section>
+{% else %}
+{% set tone = {'online': 'ok', 'offline': 'err', 'unknown': 'warn'}[status.state] %}
+<div class="stats">
+  {{ m.stat("Status", status.state | capitalize, ("for " ~ (status.state_seconds | duration)) if status.state_seconds is not none else "", tone) }}
+  {{ m.stat("Idle time", (status.idle_seconds | duration) if status.idle_seconds is not none else "No model loaded", "No requests since " ~ (status.last_request_at.strftime('%Y-%m-%d %H:%M:%S') if status.last_request_at else "ever") ~ " UTC") }}
+  {{ m.stat("Current outage", (status.offline_seconds | duration) if status.offline_seconds is not none else "None", ("Since " ~ status.offline_since.strftime('%Y-%m-%d %H:%M:%S') ~ " UTC") if status.offline_since else "", 'err' if status.offline_since else '') }}
+  {{ m.stat("Version", status.version or "—", ("Check latency " ~ status.latency_ms ~ " ms") if status.latency_ms is not none else "") }}
+</div>
+{% if status.state != 'online' %}
+<section class="card"><div class="card-head"><h2>Connectivity</h2></div>
+  <p>{{ status.failed_checks }} consecutive failed check(s), one every {{ status.check_interval_seconds | round(0) | int }}s.</p>
+  <p><code>{{ status.last_error or 'No error recorded' }}</code></p>
+</section>
+{% endif %}
+<section class="card">
+  <div class="card-head"><h2>Loaded models</h2><span class="muted small">Last checked {{ status.checked_at.strftime('%H:%M:%S') if status.checked_at else '—' }} UTC</span></div>
+  <table><thead><tr><th>Model</th><th>Memory</th><th>On GPU</th><th>Context</th><th>Loaded for</th><th>Idle for</th><th>Last request</th><th>Unloads</th></tr></thead><tbody>
+  {% for x in status.models %}
+    <tr><td>{{ x.name }}</td><td>{{ m.bytes(x.size_bytes) }}</td><td>{{ m.bytes(x.vram_bytes) }}</td><td>{{ x.context_length or '—' }}</td>
+      <td>{{ x.loaded_seconds | duration }}</td><td>{{ (x.idle_seconds | duration) if x.idle_seconds is not none else '—' }}</td>
+      <td>{{ x.last_used_at.strftime('%Y-%m-%d %H:%M:%S') if x.last_used_at else 'Never since loaded' }}</td>
+      <td>{% if x.keep_forever %}Never (kept loaded){% elif x.expires_at %}{{ x.expires_at.strftime('%H:%M:%S') }}{% else %}—{% endif %}</td></tr>
+  {% else %}<tr><td colspan="8" class="muted">No model is loaded in memory.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% set p = status.server_process %}
+<section class="card">
+  <div class="card-head"><h2>Server process</h2></div>
+  {% if p %}
+  <div class="stats">
+    {{ m.stat("PID", p.pid) }}
+    {{ m.stat("Process uptime", p.uptime_seconds | duration, "Started " ~ p.started_at[:19].replace('T', ' ') ~ " UTC") }}
+    {{ m.stat("Memory in use", m.bytes(p.rss_bytes), "Server " ~ m.bytes(p.server_rss_bytes) ~ " · runners " ~ m.bytes(p.runner_rss_bytes)) }}
+  </div>
+  {% else %}<p class="muted">The Ollama server process was not found on this host.</p>{% endif %}
+</section>
+{% endif %}

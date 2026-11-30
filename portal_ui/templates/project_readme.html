@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}{{ readme.filename }}{% endblock %}
+{% block content %}
+{% set base = '/portal/projects/' ~ project.id %}
+<p><a href="{{ base }}">← {{ project.name }}</a></p>
+{% call m.header(readme.filename, 'Source: ' ~ readme.source ~ ' · version ' ~ readme.version) %}{{ m.repo(project.github_url) }}{% endcall %}
+<article class="card markdown">{{ html }}</article>
+{% if project.access != 'view' %}
+<section class="card">
+  <details>
+    <summary>Edit</summary>
+    <form hx-post="{{ base }}/readmes/{{ readme.id }}">
+      <input type="hidden" name="version" value="{{ readme.version }}">
+      <label>Content (markdown) <textarea name="content" class="editor" required>
+{{ readme.content }}</textarea></label>
+      <div class="actions"><button type="submit">Save</button></div>
+    </form>
+  </details>
+  <div class="actions"><button class="danger secondary" hx-delete="{{ base }}/readmes/{{ readme.id }}" hx-confirm="Delete {{ readme.filename }}?">Delete file</button></div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% import "macros.html" as m %}
+<div class="stats">
+  {{ m.stat("Requests", summary.requests) }}
+  {{ m.stat("Errors", summary.errors) }}
+  {{ m.stat("Prompt tokens", summary.prompt_tokens) }}
+  {{ m.stat("Completion tokens", summary.completion_tokens) }}
+  {{ m.stat("Characters", summary.characters) }}
+  {{ m.stat("Audio seconds", summary.audio_seconds) }}
+  {{ m.stat("Avg latency (ms)", summary.avg_latency_ms) }}
+</div>
+<div class="grid three">
+  {% for title, rows in (("Top users", top_users), ("Top models", top_models), ("By service", top_services)) %}
+  <section class="card"><h2>{{ title }}</h2>
+    <table><thead><tr><th></th><th>Requests</th><th>Tokens</th></tr></thead><tbody>
+    {% for r in rows %}<tr><td>{{ r.label }}</td><td>{{ r.requests }}</td><td>{{ r.tokens }}</td></tr>{% else %}<tr><td colspan="3" class="muted">No data</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  {% endfor %}
+</div>
+<section class="card"><h2>Time used by user and service</h2>
+  <table><thead><tr><th>User</th><th>Service</th><th class="num">Time used</th><th class="num">Requests</th><th class="num">Errors</th><th>First used (UTC)</th><th>Last used (UTC)</th></tr></thead><tbody>
+  {% for u in usage %}<tr><td>{{ u.user_email }}</td><td>{{ u.service }}</td><td class="num">{{ m.elapsed(u.total_ms) }}</td><td class="num">{{ u.requests }}</td><td class="num">{{ u.errors }}</td><td>{{ m.dts(u.first_used) }}</td><td>{{ m.dts(u.last_used) }}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">No data</td></tr>{% endfor %}
+  </tbody></table>
+</section>

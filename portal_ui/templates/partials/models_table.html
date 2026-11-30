@@ -1,0 +1,30 @@
+{% import "macros.html" as m %}
+<section class="card" {% if busy %}hx-get="/portal/models/table" hx-trigger="every 2s" hx-target="#models"{% endif %}>
+  {% if models %}
+  <table><thead><tr><th>Name</th><th>Task</th><th>Provider / backend</th><th>Repository</th><th class="num">Size on host</th><th>Status</th><th>Loaded</th><th></th></tr></thead><tbody>
+  {% for x in models %}
+    <tr>
+      <td>{{ x.name }}{% if x.is_default %} <span class="badge info">default</span>{% endif %}</td>
+      <td>{{ x.task }}</td><td>{{ x.provider }} / {{ x.backend }}</td><td>{{ m.repo(x.repository_url) }}<div class="muted small"><code>{{ x.source_ref }}</code></div></td><td class="num">{{ m.size(x.size_bytes) }}</td>
+      <td>
+        <span class="badge {{ 'ok' if x.status == 'downloaded' else ('err' if x.status == 'failed' else '') }}">{{ x.status }}</span>
+        {% if x.status == 'downloading' %}<progress max="100"></progress>{% endif %}
+        {% if x.last_error %}<div class="muted small">{{ x.last_error }}</div>{% endif %}
+      </td>
+      <td>{{ 'yes' if x.loaded else 'no' }}</td>
+      <td class="actions">
+        {% if x.status != 'downloading' %}<button class="secondary" hx-post="/portal/models/{{ x.id }}/download" hx-target="#models">{{ 'Re-download' if x.status == 'downloaded' else 'Download' }}</button>{% endif %}
+        {% if x.status == 'downloaded' %}
+          {% if x.loaded %}<button class="secondary" hx-post="/portal/models/{{ x.id }}/unload" hx-target="#models">Stop</button>
+          {% else %}<button class="secondary" hx-post="/portal/models/{{ x.id }}/load" hx-target="#models">Start</button>{% endif %}
+          {% if not x.is_default %}<button class="secondary" hx-post="/portal/models/{{ x.id }}/default" hx-target="#models">Make default</button>{% endif %}
+        {% endif %}
+        {% if x.status != 'downloading' %}<button class="danger" hx-delete="/portal/models/{{ x.id }}?purge=true" hx-target="#models"
+          hx-confirm="Delete {{ x.name }} and remove its files from the host?">Delete</button>
+        <button class="danger secondary" hx-delete="/portal/models/{{ x.id }}" hx-target="#models" hx-confirm="Remove {{ x.name }} from the registry (files are kept)?">Unregister</button>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody></table>
+  {% else %}<p class="muted">No models registered yet.</p>{% endif %}
+</section>

@@ -1,0 +1,3 @@
+{% if entry.request_id %}<p class="small"><a href="/portal/logs?request_id={{ entry.request_id | urlencode }}&amp;range=all">Show everything for this request</a></p>{% endif %}
+{% if entry.exception %}<pre class="output">{{ entry.exception }}</pre>{% endif %}
+<pre class="output">{{ body }}</pre>

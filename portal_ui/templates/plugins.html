@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Plugins{% endblock %}
+{% block content %}
+{% call m.header("Plugins") %}{% endcall %}
+<p class="muted">Install a plug-in package with <code>pip install -e packages/&lt;name&gt;</code> and restart to add it. Disabling takes effect immediately.</p>
+<section class="card">
+  <table><thead><tr><th>Name</th><th>Version</th><th>Service</th><th>Status</th><th>Enabled</th></tr></thead><tbody>
+  {% for p in plugins %}
+    <tr>
+      <td>{{ p.name }}</td><td>{{ p.version or '—' }}</td><td>{{ p.service or '—' }}</td>
+      <td><span class="badge {{ 'ok' if p.status == 'loaded' else 'err' }}">{{ p.status }}</span>{% if p.error %}<div class="muted small">{{ p.error }}</div>{% endif %}</td>
+      <td>{% if p.status == 'loaded' %}<form hx-post="/portal/plugins/{{ p.name }}" hx-trigger="change"><label class="check"><input type="checkbox" name="enabled" value="true" {{ 'checked' if p.enabled }}> {{ 'enabled' if p.enabled else 'disabled' }}</label></form>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}

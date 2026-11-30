@@ -221,3 +221,23 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project
+voice_agent_venv/
+.venv/
+*.py[cod]
+.env.*
+!.env.example
+/models/
+/data/
+*.safetensors
+*.gguf
+*.pt
+*.npz
+*.sqlite3
+*.db
+.DS_Store
+.idea/
+.vscode/
+/logs/
+/certs/

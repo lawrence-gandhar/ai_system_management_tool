@@ -1,0 +1,12 @@
+{% import "macros.html" as m %}
+{% for a in runtime_alerts %}
+<div class="flash error" role="alert">
+  <strong>{{ a.task | upper }} service is offline.</strong>
+  {% if principal and principal.is_admin %}
+    Ollama has been unreachable since {{ a.offline_since.strftime('%Y-%m-%d %H:%M:%S') if a.offline_since else 'unknown' }} UTC ({{ a.failures }} failed checks). Last error: {{ a.last_error }}.
+    <a href="/portal/ollama">View details</a>
+  {% else %}
+    Requests to this service will fail until it is restored. The administrators have been notified.
+  {% endif %}
+</div>
+{% endfor %}

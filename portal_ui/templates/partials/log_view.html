@@ -1,0 +1,22 @@
+{% if not health.healthy %}<p class="flash error">Log storage is failing: {{ health.pending }} audit entries are waiting to be written. {{ health.last_error or '' }}</p>{% endif %}
+{% if health.dropped %}<p class="flash error">{{ health.dropped }} application or access entries were dropped since the portal started.</p>{% endif %}
+<form id="log-filters" class="card inline" hx-get="/portal/logs/results" hx-target="#log-results" hx-trigger="load, change, submit" hx-sync="this:replace">
+  <input type="hidden" name="preset" value="{{ form.preset }}">
+  {% if not form.preset %}
+  <label>Section <select name="section"><option value="">All</option>{% for s in sections %}<option value="{{ s }}" {% if form.section == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+  <label>Type <select name="kind"><option value="">All</option>{% for k in kinds %}<option value="{{ k }}" {% if form.kind == k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+  {% endif %}
+  <label>Level <select name="level"><option value="">All</option>{% for l in levels %}<option value="{{ l }}" {% if form.level == l %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label>Period <select name="range">{% for value, label in (("1h", "1 hour"), ("24h", "24 hours"), ("7d", "7 days"), ("30d", "30 days"), ("all", "All time")) %}<option value="{{ value }}" {% if form.range == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  {% if form.preset == "ollama" %}
+  <label>Event <select name="action"><option value="">All events</option>{% for a in ollama_actions %}<option value="{{ a }}">{{ a }}</option>{% endfor %}</select></label>
+  {% else %}
+  <label>Actor <select name="actor_id"><option value="">All</option>{% for u in members %}<option value="{{ u.id }}" {% if form.actor_id == u.id | string %}selected{% endif %}>{{ u.email }}</option>{% endfor %}</select></label>
+  <label>Action <input name="action" value="{{ form.action }}" maxlength="200" placeholder="user.created or user.*"></label>
+  <label>Request ID <input name="request_id" value="{{ form.request_id }}" maxlength="64"></label>
+  {% endif %}
+  <label class="grow">Search <input type="search" name="q" value="{{ form.q }}" maxlength="500" placeholder='timeout "not found" status:500 details.email:a@b.com -path:/health'></label>
+  <label class="check"><input type="checkbox" name="live" value="true" {% if form.live %}checked{% endif %}> Live tail</label>
+  <button type="submit" class="secondary">Search</button>
+</form>
+<section class="card" id="log-results"><div class="skeleton"></div></section>

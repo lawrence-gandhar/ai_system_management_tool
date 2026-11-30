@@ -1,0 +1,41 @@
+{% import "macros.html" as m %}
+{% if inv.unreachable_tasks %}<p class="flash error">Could not read the host model list for: {{ inv.unreachable_tasks | join(', ') }}.</p>{% endif %}
+<div class="stats">
+  {{ m.stat("Registered", inv.registered, "in the registry") }}
+  {{ m.stat("Downloaded", inv.downloaded, m.bytes(inv.total_size_bytes) ~ " on host") }}
+  {{ m.stat("Unregistered", inv.unregistered, "on host, not in registry", 'warn' if inv.unregistered else '') }}
+  {{ m.stat("Loaded in memory", inv.loaded, "contributing to memory pressure") }}
+  {{ m.stat("Downloading", inv.downloading) }}
+  {{ m.stat("Failed", inv.failed, "", 'err' if inv.failed else '') }}
+  {{ m.stat("Missing on host", inv.missing_on_host, "registered but files not found", 'warn' if inv.missing_on_host else '') }}
+</div>
+<div class="grid">
+  <section class="card">
+    <h2>By service</h2>
+    <table><thead><tr><th>Service</th><th class="num">Registered</th><th class="num">Downloaded</th><th class="num">Unregistered</th></tr></thead><tbody>
+    {% for t in inv.by_task %}<tr><td>{{ t.task | upper }}</td><td class="num">{{ t.registered }}</td><td class="num">{{ t.downloaded }}</td><td class="num">{{ t.unregistered }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">No models yet.</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  <section class="card">
+    <h2>Unregistered models on host</h2>
+    <table><thead><tr><th>Name</th><th>Service</th><th>Repository</th><th class="num">Size</th></tr></thead><tbody>
+    {% for u in inv.unregistered_models %}<tr><td>{{ u.name }}</td><td>{{ u.task }}</td><td>{{ m.repo(u.repository_url) }}</td><td class="num">{{ m.size(u.size_bytes) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">Every model on the host is registered.</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+</div>
+<section class="card">
+  <h2>Registered models</h2>
+  <table><thead><tr><th>Model</th><th>Service</th><th>Repository</th><th>Status</th><th>On host</th><th>Loaded</th><th class="num">Size on host</th></tr></thead><tbody>
+  {% for x in inv.models %}
+    <tr>
+      <td>{{ x.name }}{% if x.is_default %} {{ m.badge("default", "info") }}{% endif %}</td><td>{{ x.task }}</td><td>{{ m.repo(x.repository_url) }}</td>
+      <td>{{ m.badge(x.status, 'ok' if x.status == 'downloaded' else ('err' if x.status == 'failed' else ('info' if x.status == 'downloading' else ''))) }}</td>
+      <td>{{ m.badge("yes", "ok") if x.on_host else m.badge("no", "warn" if x.status == 'downloaded' else "") }}</td>
+      <td>{{ m.badge("loaded", "ok") if x.loaded else "—" }}</td>
+      <td class="num">{{ m.size(x.size_bytes) }}</td>
+    </tr>
+  {% else %}<tr><td colspan="7" class="empty">No models registered yet.</td></tr>{% endfor %}
+  </tbody></table>
+</section>

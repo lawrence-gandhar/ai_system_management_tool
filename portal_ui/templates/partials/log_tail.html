@@ -1,0 +1,2 @@
+{% include "partials/log_poll.html" %}
+{% if page.items %}<div hx-swap-oob="afterbegin:#log-rows">{% include "partials/log_rows.html" %}</div>{% endif %}

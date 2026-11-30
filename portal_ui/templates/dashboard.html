@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% call m.header("Your usage", "Activity across your account over the last 30 days.") %}{% endcall %}
+<div class="stats">
+  {{ m.stat("Requests", summary.requests) }}
+  {{ m.stat("Errors", summary.errors) }}
+  {{ m.stat("Tokens", summary.prompt_tokens + summary.completion_tokens) }}
+  {{ m.stat("Characters spoken", summary.characters) }}
+  {{ m.stat("Audio seconds", summary.audio_seconds) }}
+  {{ m.stat("Avg latency (ms)", summary.avg_latency_ms) }}
+</div>
+<section class="card"><div class="card-head"><h2>Requests over time</h2></div><div class="chart-box short"><canvas data-chart-url="/api/v1/me/usage" data-chart-path="timeseries" data-series="requests,errors" aria-label="Requests over time"></canvas></div></section>
+<div class="grid">
+  <section class="card">
+    <h2>Monthly quotas</h2>
+    {% if quotas %}
+    <table><thead><tr><th>Service</th><th>Unit</th><th>Used</th><th>Limit</th></tr></thead><tbody>
+      {% for q in quotas %}<tr><td>{{ q.service }}</td><td>{{ q.unit }}</td><td>{{ q.used }}</td><td>{{ q.monthly_limit }}</td>
+        <td class="bar-cell"><progress max="{{ q.monthly_limit }}" value="{{ q.used }}"></progress></td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<p class="muted">No quotas are set for your account.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Models available to you</h2>
+    {% if models %}<ul>{% for model in models %}<li><strong>{{ model.name }}</strong> <span class="badge">{{ model.task }}</span>{% if model.is_default %} <span class="badge info">default</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="muted">No models have been made available to you yet.</p>{% endif %}
+  </section>
+</div>
+{% if principal.is_admin %}
+<section class="card">
+  <div class="card-head"><h2>{{ m.icon("cpu") }}System health</h2><a href="/portal/system">Open system dashboard →</a></div>
+  <div hx-get="/portal/system/summary" hx-trigger="load, every 10s"><div class="skeleton"></div></div>
+</section>
+{% endif %}
+{% endblock %}

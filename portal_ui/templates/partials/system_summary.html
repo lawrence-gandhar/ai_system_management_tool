@@ -1,0 +1,7 @@
+{% import "macros.html" as m %}
+{% set disk = (snap.storage.volumes | sort(attribute='percent') | last) %}
+<div class="grid three">
+  <div class="resource"><div class="resource-top"><strong>CPU</strong><span class="muted">{{ snap.cpu.percent }}%</span></div>{{ m.meter(snap.cpu.percent, 75, 90, "CPU utilisation") }}</div>
+  <div class="resource"><div class="resource-top"><strong>Memory</strong><span class="muted">{{ snap.memory.percent }}% {{ m.level_badge(snap.memory.level) }}</span></div>{{ m.meter(snap.memory.percent, settings.memory_warn_pct, settings.memory_critical_pct, "Memory utilisation") }}</div>
+  <div class="resource"><div class="resource-top"><strong>Storage</strong><span class="muted">{{ disk.percent }}%</span></div>{{ m.meter(disk.percent, settings.disk_warn_pct, settings.disk_critical_pct, "Storage utilisation") }}</div>
+</div>

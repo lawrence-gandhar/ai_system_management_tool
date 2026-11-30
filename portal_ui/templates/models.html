@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Models{% endblock %}
+{% block content %}
+{% call m.header("Models", "Register, download and manage the models served by the platform.") %}{% endcall %}
+<section class="card">
+  <h2>Register a model</h2>
+  <form hx-post="/portal/models" hx-target="#models" class="inline" data-model-form data-catalog='{{ catalog | tojson }}' data-suggestions='{{ suggestions | tojson }}'>
+    <label>Task <select name="task" data-task>
+      {% for t in installed_tasks %}<option>{{ t }}</option>{% endfor %}
+    </select></label>
+    <label>Suggested <select data-suggested><option value="">Custom…</option></select></label>
+    <label>Provider <select name="provider" data-provider></select></label>
+    <label>Backend <select name="backend" data-backend></select></label>
+    <label>Name <input name="name" required maxlength="200" placeholder="display name"></label>
+    <label class="grow">Repository URL <input type="url" name="repository_url" maxlength="500" data-repository placeholder="https://huggingface.co/org/model or https://ollama.com/library/model:tag"></label>
+    <label>Reference <input name="source_ref" maxlength="200" data-source placeholder="filled from the URL"></label>
+    <button type="button" class="secondary" data-inspect>Check size</button>
+    <button type="submit">Register</button>
+  </form>
+  <div class="inspect" data-inspect-result hidden role="status"></div>
+  {% if not installed_tasks %}<p class="flash error">No service plug-ins are installed.</p>{% endif %}
+</section>
+<p><button class="secondary" hx-post="/portal/models/sync" hx-target="#models">Sync with Ollama</button> <span class="muted small">Models installed in <code>ollama list</code> are added automatically.</span></p>
+<div id="models" hx-get="/portal/models/table" hx-trigger="load">Loading…</div>
+{% endblock %}

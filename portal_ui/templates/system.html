@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}System{% endblock %}
+{% block content %}
+{% call m.header("System", "Host resources, model inventory and model adoption. Intended for capacity and usage analytics.") %}
+  <div class="actions">
+    <span class="status-line"><span class="live"></span>Live · refreshes every 5s</span>
+    <button type="button" class="secondary" hx-get="/portal/system/resources" hx-target="#resources" hx-trigger="click" hx-indicator="#resources">{{ m.icon("refresh") }}Refresh</button>
+  </div>
+{% endcall %}
+<div id="resources" hx-get="/portal/system/resources" hx-trigger="load, every 5s" hx-swap="innerHTML"><div class="skeleton"></div></div>
+<section class="card">
+  <div class="card-head"><h2>Resource history</h2><span class="muted small">CPU, memory and swap utilisation, %</span></div>
+  <div class="chart-box"><canvas data-chart-url="/api/v1/admin/system/history" data-series="cpu,memory,swap" data-chart-max="100" data-chart-label="ts" data-refresh="5000" aria-label="Resource history chart"></canvas></div>
+</section>
+<div class="section-title"><h2>Model inventory</h2><span class="muted small">Registered = in the platform registry · Unregistered = on the host only</span></div>
+<div id="models" hx-get="/portal/system/models" hx-trigger="load, every 30s"><div class="skeleton"></div></div>
+<div class="section-title">
+  <h2>Model adoption</h2>
+  <label class="row">Period
+    <select name="days" hx-get="/portal/system/usage" hx-target="#usage" hx-trigger="change">
+      <option value="1">24 hours</option><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option>
+    </select>
+  </label>
+</div>
+<div id="usage" hx-get="/portal/system/usage" hx-trigger="load"><div class="skeleton"></div></div>
+{% endblock %}

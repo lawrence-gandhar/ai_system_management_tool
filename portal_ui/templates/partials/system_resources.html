@@ -1,0 +1,38 @@
+{% import "macros.html" as m %}
+{% set mem = snap.memory %}
+<div class="grid three">
+  <section class="card resource">
+    <div class="card-head"><h2>{{ m.icon("cpu") }}CPU</h2>{{ m.level_badge('critical' if snap.cpu.percent >= 90 else ('warn' if snap.cpu.percent >= 75 else 'normal')) }}</div>
+    <div class="resource-top"><span class="resource-value">{{ snap.cpu.percent }}<small>%</small></span><span class="muted small">{{ snap.cpu.cores }} cores</span></div>
+    {{ m.meter(snap.cpu.percent, 75, 90, "CPU utilisation") }}
+    <dl class="kv">
+      <dt>Load average (1 / 5 / 15 min)</dt><dd>{{ snap.cpu.load_avg | join(' / ') }}</dd>
+    </dl>
+    <div class="cores" aria-label="Per-core utilisation">
+      {% for c in snap.cpu.per_core %}<span class="core" title="Core {{ loop.index }}: {{ c }}%"><meter min="0" max="100" low="75" high="90" optimum="0" value="{{ c }}"></meter></span>{% endfor %}
+    </div>
+  </section>
+  <section class="card resource">
+    <div class="card-head"><h2>{{ m.icon("memory") }}Memory pressure</h2>{{ m.level_badge(mem.level) }}</div>
+    <div class="resource-top"><span class="resource-value">{{ mem.percent }}<small>%</small></span><span class="muted small">{{ m.bytes(mem.used) }} of {{ m.bytes(mem.total) }}</span></div>
+    {{ m.meter(mem.percent, settings.memory_warn_pct, settings.memory_critical_pct, "Memory utilisation") }}
+    <dl class="kv">
+      <dt>Available</dt><dd>{{ m.bytes(mem.available) }}</dd>
+      <dt>Swap used</dt><dd>{{ m.bytes(mem.swap_used) }} of {{ m.bytes(mem.swap_total) }} ({{ mem.swap_percent }}%)</dd>
+      <dt>Thresholds</dt><dd>warn {{ settings.memory_warn_pct | int }}% · critical {{ settings.memory_critical_pct | int }}%</dd>
+    </dl>
+    {% if mem.swap_total and mem.swap_percent >= 50 %}<p class="flash error">Heavy swap use is raising the pressure level. Unload models or add memory.</p>{% endif %}
+  </section>
+  <section class="card resource">
+    <div class="card-head"><h2>{{ m.icon("disk") }}Storage</h2>{% set levels = snap.storage.volumes | map(attribute='level') | list %}{{ m.level_badge('critical' if 'critical' in levels else ('warn' if 'warn' in levels else 'normal')) }}</div>
+    <dl class="kv"><dt>Model files on disk</dt><dd>{{ m.bytes(snap.storage.models_dir_bytes) }}</dd></dl>
+    {% for v in snap.storage.volumes %}
+    <div class="vol resource">
+      <div class="resource-top"><strong>{{ v.label }}</strong><span class="muted small">{{ v.percent }}% used</span></div>
+      {{ m.meter(v.percent, settings.disk_warn_pct, settings.disk_critical_pct, v.label ~ " usage") }}
+      <dl class="kv"><dt>Used</dt><dd>{{ m.bytes(v.used) }} of {{ m.bytes(v.total) }}</dd><dt>Free</dt><dd>{{ m.bytes(v.free) }}</dd><dt>Mount</dt><dd><code>{{ v.path }}</code></dd></dl>
+    </div>
+    {% endfor %}
+  </section>
+</div>
+<p class="muted small">Last updated {{ snap.collected_at.strftime('%H:%M:%S') }} UTC</p>

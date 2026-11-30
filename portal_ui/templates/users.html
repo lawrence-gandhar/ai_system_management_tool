@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Users{% endblock %}
+{% block content %}
+{% call m.header("Users", "Manage accounts, roles, access and quotas.") %}{% endcall %}
+<section class="card">
+  <h2>Create a user</h2>
+  <form hx-post="/portal/users" class="inline">
+    <label>Email <input type="email" name="email" required></label>
+    <label>Full name <input name="full_name" required maxlength="200"></label>
+    <label>Role <select name="role"><option value="staff">staff</option><option value="admin">admin</option></select></label>
+    <label>Temporary password <input type="password" name="password" required maxlength="128" autocomplete="new-password"></label>
+    <button type="submit">Create</button>
+  </form>
+  <p class="muted small">The user must change this password at first sign-in.</p>
+</section>
+<section class="card">
+  <div id="user-filters" class="row">
+    <input type="search" name="q" placeholder="Search users" hx-get="/portal/users/table" hx-trigger="input changed delay:300ms"
+           hx-target="#users" hx-include="#user-filters">
+    <select name="status" aria-label="Status" hx-get="/portal/users/table" hx-trigger="change" hx-target="#users" hx-include="#user-filters">
+      <option value="">All (not deleted)</option><option value="active">Active</option>
+      <option value="inactive">Inactive</option><option value="deleted">Deleted</option>
+    </select>
+  </div>
+  <div id="users" hx-get="/portal/users/table" hx-trigger="load" hx-include="#user-filters">Loading…</div>
+</section>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ user.email }}{% endblock %}
+{% block content %}
+<p><a href="/portal/users">← All users</a></p>
+<h1>{{ user.full_name }} <small class="muted">{{ user.email }}</small></h1>
+{% if user.deleted_at %}
+<section class="card secret">
+  <h2>This user was deleted</h2>
+  <p class="muted">Deleted on {{ user.deleted_at.strftime('%Y-%m-%d %H:%M') }}. They cannot sign in, their API keys were revoked, and the account is hidden from the default list. Restore it to make changes, or delete it permanently.</p>
+  <button hx-post="/portal/users/{{ user.id }}/restore">Restore user</button>
+</section>
+{% else %}
+<div class="grid">
+  <section class="card">
+    <h2>Profile</h2>
+    <form hx-post="/portal/users/{{ user.id }}/profile">
+      <label>Email <input type="email" name="email" value="{{ user.email }}" required maxlength="320"></label>
+      <label>Full name <input name="full_name" value="{{ user.full_name }}" required maxlength="200"></label>
+      <label>Role <select name="role"><option value="staff" {{ 'selected' if user.role == 'staff' }}>staff</option><option value="admin" {{ 'selected' if user.role == 'admin' }}>admin</option></select></label>
+      <label class="check"><input type="checkbox" name="is_active" value="true" {{ 'checked' if user.is_active }}> Active</label>
+      <button type="submit">Save</button>
+    </form>
+    {% if user.locked_until %}<button class="secondary" hx-post="/portal/users/{{ user.id }}/unlock">Unlock account</button>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Security</h2>
+    <form hx-post="/portal/users/{{ user.id }}/password">
+      <label>New temporary password <input type="password" name="password" required maxlength="128" autocomplete="new-password"></label>
+      <button type="submit" class="secondary">Reset password</button>
+    </form>
+    <form hx-post="/portal/users/{{ user.id }}/rate-limit">
+      <label>Rate limit (requests/min, blank = default) <input type="number" name="rpm" min="1" max="100000" value="{{ user.rate_limit_rpm or '' }}"></label>
+      <button type="submit" class="secondary">Set rate limit</button>
+    </form>
+  </section>
+</div>
+<section class="card">
+  <h2>Service access</h2>
+  <form hx-post="/portal/users/{{ user.id }}/grants">
+    {% for service in services %}
+    {% set grant = granted.get(service) %}
+    <fieldset>
+      <legend><label class="check"><input type="checkbox" name="svc_{{ service }}" {{ 'checked' if grant }}> {{ service | upper }}</label></legend>
+      <label class="check"><input type="checkbox" name="all_{{ service }}" {{ 'checked' if grant and grant.all_models }}> All models</label>
+      {% for model in models if model.task == service %}
+        <label class="check"><input type="checkbox" name="models_{{ service }}" value="{{ model.id }}" {{ 'checked' if grant and model.id in grant.model_ids }}> {{ model.name }}</label>
+      {% else %}<span class="muted small">No downloaded {{ service }} models.</span>{% endfor %}
+    </fieldset>
+    {% endfor %}
+    <button type="submit">Save access</button>
+  </form>
+</section>
+<section class="card">
+  <h2>Monthly quotas</h2>
+  <form hx-post="/portal/users/{{ user.id }}/quotas">
+    {% for service in services %}
+    {% set quota = quotas.get(service) %}
+    <div class="row">
+      <strong class="label">{{ service | upper }}</strong>
+      <select name="unit_{{ service }}">
+        {% for unit in units[service] %}<option {{ 'selected' if quota and quota.unit == unit }}>{{ unit }}</option>{% endfor %}
+      </select>
+      <input type="number" name="limit_{{ service }}" min="1" placeholder="no limit" value="{{ quota.monthly_limit if quota else '' }}">
+      {% if quota %}<span class="muted small">used {{ quota.used }}</span>{% endif %}
+    </div>
+    {% endfor %}
+    <button type="submit">Save quotas</button>
+  </form>
+</section>
+{% endif %}
+{% set mine = False %}{% set owner_id = user.id %}
+{% include "partials/keys_table.html" %}
+{% if user.id != principal.user_id %}
+<section class="card">
+  <h2>Delete user</h2>
+  {% if not user.deleted_at %}
+  <p class="muted"><strong>Soft delete</strong> signs the user out, revokes their API keys and hides the account. Their access, quotas and history stay and the account can be restored. The email stays reserved.</p>
+  <button class="danger secondary" hx-post="/portal/users/{{ user.id }}/soft-delete" hx-confirm="Soft delete {{ user.email }}? They will be signed out and their API keys revoked.">Soft delete</button>
+  {% endif %}
+  <p class="muted"><strong>Permanent delete</strong> removes the account with its API keys, access, quotas and counters. Usage and audit history is kept but no longer linked to the account. This cannot be undone.</p>
+  <button class="danger" hx-delete="/portal/users/{{ user.id }}" hx-confirm="Permanently delete {{ user.email }}? This cannot be undone.">Delete permanently</button>
+</section>
+{% endif %}
+
+{% endblock %}

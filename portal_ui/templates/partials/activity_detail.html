@@ -1,0 +1,7 @@
+<tr class="activity-detail"><td colspan="9">
+  <p class="muted small">IP {{ entry.client_ip or 'unknown' }} · {{ entry.user_agent or 'unknown client' }} · request {{ entry.request_id }}</p>
+  {% for title, text in (("Input", entry.input_text), ("Output", entry.output_text)) %}
+  <h3>{{ title }}</h3>
+  {% if text %}<pre class="output">{{ text }}</pre>{% else %}<p class="muted">Nothing recorded.</p>{% endif %}
+  {% endfor %}
+</td></tr>

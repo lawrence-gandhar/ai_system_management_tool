@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Ollama{% endblock %}
+{% block content %}
+{% call m.header("Ollama", "Live status, model and memory life cycle, idle time and downtime of the LLM runtime.") %}
+  <div class="actions"><span class="status-line"><span class="live"></span>Live · refreshes every 5s</span></div>
+{% endcall %}
+<div id="ollama-status" hx-get="/portal/ollama/status" hx-trigger="load, every 5s" hx-swap="innerHTML"><div class="skeleton"></div></div>
+<section class="card">
+  <div class="card-head"><h2>Memory and model history</h2><span class="muted small">One point per minute, last 24 hours (since the portal started)</span></div>
+  <div class="chart-box"><canvas data-chart-url="/api/v1/admin/system/ollama/history" data-series="memory,swap,models_gib,ollama_rss_gib" data-chart-label="ts" data-refresh="60000" aria-label="Ollama memory history chart"></canvas></div>
+  <p class="muted small">memory and swap are system percentages; models_gib is the size of loaded models; ollama_rss_gib is the memory used by the Ollama processes.</p>
+</section>
+<div class="section-title"><h2>Life-cycle events</h2><span class="muted small">Connectivity failures, shutdowns, restarts, model loads and unloads, idle periods and memory changes</span></div>
+{% include "partials/log_view.html" %}
+{% endblock %}

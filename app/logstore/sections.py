@@ -15,6 +15,7 @@ class Section(StrEnum):
     LLM = "llm"
     TTS = "tts"
     STT = "stt"
+    EMBED = "embed"
     PROJECTS = "projects"
     PORTAL = "portal"
     CORE = "core"
@@ -39,12 +40,14 @@ _MODULES = {
     "app.plugins": Section.PLUGINS,
     "app.logstore": Section.LOGS,
     "app.runtime.log_maintenance": Section.LOGS,
+    "app.runtime.activity_refresh": Section.PROJECTS,
     "app.runtime.monitor": Section.OLLAMA,
     "app.runtime.jobs": Section.MODELS,
     "app.runtime.sync": Section.MODELS,
     "app.runtime.registry": Section.MODELS,
     "voice_ollama": Section.OLLAMA,
     "voice_ollama.llm": Section.LLM,
+    "voice_ollama.embed": Section.EMBED,
     "voice_ollama.health": Section.OLLAMA,
     "voice_tts": Section.TTS,
     "voice_stt": Section.STT,

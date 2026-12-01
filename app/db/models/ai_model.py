@@ -26,7 +26,7 @@ class JobStatus(StrEnum):
 class AIModel(Base, TimestampMixin):
     __tablename__ = "ai_models"
     __table_args__ = (
-        CheckConstraint("task in ('llm','tts','stt')", name="task"),
+        CheckConstraint("task in ('llm','tts','stt','embed')", name="task"),
         Index(
             "uq_ai_models_default_per_task",
             "task",

@@ -9,7 +9,7 @@ Keys let standalone projects call the services without a portal session.
 | `GET /api/v1/admin/users/{id}/api-keys` | admin | List a user's keys |
 | `DELETE /api/v1/admin/api-keys/{id}` | admin | Revoke any key |
 
-Create body: `{name, service: "llm"|"tts"|"stt", model_ids: [int, ...], expires_at?}`. Each key belongs to exactly one service, so a project that needs LLM and TTS holds two keys. `model_ids` must be registered, downloaded and currently started (loaded) models of that service that the owner may use; otherwise `409 model_not_started` or `404 model_not_available`. The key can only call those models (other names return `404 model_not_available`); a request that names no model uses the default if the key allows it, or the key's only model. `GET /api/v1/me/models?started=true` lists what can be selected. The full key (`vk_<prefix>_<secret>`) is returned once.
+Create body: `{name, service: "llm"|"tts"|"stt"|"embed", model_ids: [int, ...], expires_at?}`. Each key belongs to exactly one service, so a project that needs LLM and TTS holds two keys. `model_ids` must be registered, downloaded and currently started (loaded) models of that service that the owner may use; otherwise `409 model_not_started` or `404 model_not_available`. The key can only call those models (other names return `404 model_not_available`); a request that names no model uses the default if the key allows it, or the key's only model. `GET /api/v1/me/models?started=true` lists what can be selected. The full key (`vk_<prefix>_<secret>`) is returned once.
 
 ## Behaviour
 

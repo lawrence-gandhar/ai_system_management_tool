@@ -5,7 +5,7 @@ Server-rendered Jinja2 pages with HTMX, plain CSS and a small JS file. One UI fo
 | Page | Role |
 | --- | --- |
 | Dashboard, Projects (+ detail and README pages, see [Projects](projects.md)), API keys, Playground (LLM chat, TTS, STT with microphone), Password | all |
-| Models, Users (+ detail: access, quotas, rate limit, keys), Analytics, Logs, Plugins | admin |
+| System, Ollama (see [System](system.md)), Models, Users (+ detail: access, quotas, rate limit, keys), Analytics, Staff activity, Logs, Plugins | admin |
 
 ## Structure
 
@@ -20,5 +20,5 @@ Server-rendered Jinja2 pages with HTMX, plain CSS and a small JS file. One UI fo
 ## Design system
 `static/css/portal.css` is token based (colour, spacing, radius, shadow) with a single dark theme. There is no theme switch: the CSS has no light palette or `prefers-color-scheme` rule, and `<meta name="color-scheme" content="dark">` plus `color-scheme: dark` stop browsers from restyling or auto-darkening the page. Icons come from the `static/img/icons.svg` sprite via `macros.icon`. Shared macros: `header`, `stat`, `badge`, `level_badge`, `meter`, `bytes`. The CSP is unchanged: no inline script or style, so bars use `<meter>` and `<progress>` and chart colours come from CSS variables.
 
-## System page
-`/portal/system` (admin) polls `/portal/system/resources` every 5s and shows resources, history, model inventory and model adoption. See `system.md`.
+## Live pages
+`/portal/system` (admin) polls `/portal/system/resources` every 5s and shows resources, history, model inventory and model adoption. `/portal/ollama` (admin) refreshes the server status every 5s and shows its history and life-cycle events. See [System](system.md).

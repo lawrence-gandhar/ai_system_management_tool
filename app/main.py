@@ -23,12 +23,14 @@ from app.modules.models import router as models
 from app.modules.models.catalog import load_catalog
 from app.modules.plugins import router as plugins_admin
 from app.modules.projects import router as projects
+from app.modules.projects.activity import ProjectLocks
 from app.modules.system import router as system
 from app.modules.system.metrics import HostMetrics
 from app.modules.usage import router as usage
 from app.modules.users import router as users
 from app.modules.users.service import ensure_admin
 from app.plugins import load_plugins
+from app.runtime.activity_refresh import ActivityRefreshTask
 from app.runtime.jobs import JobManager
 from app.runtime.log_maintenance import LogMaintenanceTask
 from app.runtime.monitor import RuntimeMonitor
@@ -59,7 +61,9 @@ def create_app(
         await app.state.jobs.recover_interrupted()
         await app.state.model_sync.run(force=True)
         app.state.monitor.start()
+        app.state.activity_refresh.start()
         yield
+        await app.state.activity_refresh.stop()
         await app.state.monitor.stop()
         await app.state.jobs.shutdown()
         for plugin in app.state.plugins.loaded.values():
@@ -77,6 +81,9 @@ def create_app(
     app.state.login_limiter = SlidingWindowLimiter()
     app.state.auth_failure_limiter = SlidingWindowLimiter()
     app.state.github_import_limiter = SlidingWindowLimiter()
+    app.state.activity_limiter = SlidingWindowLimiter()
+    app.state.activity_locks = ProjectLocks()
+    app.state.activity_refresh = ActivityRefreshTask(settings, db.sessionmaker, app.state.activity_locks)
     app.state.logs = LogService(settings)
     app.state.log_maintenance = LogMaintenanceTask(build_maintenance(settings))
 
@@ -108,6 +115,7 @@ def create_app(
         plugins_admin.router,
         system.router,
         projects.router,
+        projects.admin_router,
     ):
         api.include_router(module)
 

@@ -3,10 +3,11 @@ from typing import Annotated
 
 import anyio.to_thread
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
+from markupsafe import Markup
 
 from app.core.config import Settings
 from app.core.deps import Db, Principal, client_ip, get_settings_dep
-from app.modules.projects import markdown, readmes, service
+from app.modules.projects import activity, markdown, readmes, service
 from app.modules.projects.schemas import MemberSet, ProjectCreate, ProjectUpdate, ReadmeCreate, ReadmeUpdate
 from portal_ui.deps import PortalUser
 from portal_ui.rendering import PortalRoute, flash, render
@@ -27,6 +28,10 @@ def _project_url(project_id: uuid.UUID) -> str:
 
 def _readme_url(project_id: uuid.UUID, readme_id: uuid.UUID) -> str:
     return f"{_project_url(project_id)}/readmes/{readme_id}"
+
+
+async def _markdown_html(text: str) -> Markup:
+    return await anyio.to_thread.run_sync(markdown.render, text)
 
 
 @router.get("")
@@ -67,13 +72,18 @@ async def create_project(
 async def project_page(project_id: uuid.UUID, request: Request, session: Db, principal: PortalUser):
     project, access = await service.get_project(session, principal, project_id)
     members = await service.list_members(session, principal, project_id) if access >= service.Access.MANAGE else []
+    files = await readmes.list_readmes(session, principal, project_id)
+    featured = await readmes.featured_readme(session, principal, project_id)
     return render(
         request,
         "project_detail.html",
         principal=principal,
         project=service.serialize(project, access),
-        readmes=await readmes.list_readmes(session, principal, project_id),
+        readmes=files,
+        featured=featured,
+        featured_html=await _markdown_html(featured.content) if featured else None,
         members=members,
+        activity=await activity.get_activity(session, principal, project_id),
     )
 
 
@@ -197,7 +207,7 @@ async def _readme_page(
         principal=principal,
         project=service.serialize(project, access),
         readme=readme,
-        html=await anyio.to_thread.run_sync(markdown.render, readme.content),
+        html=await _markdown_html(readme.content),
     )
 
 
@@ -230,3 +240,19 @@ async def delete_readme(
 ):
     await readmes.delete_readme(session, principal, project_id, readme_id, client_ip(request))
     return _redirect(_project_url(project_id))
+
+
+@router.post("/{project_id}/activity/refresh")
+async def refresh_activity(
+    project_id: uuid.UUID, request: Request, session: Db, principal: PortalUser, settings: AppSettings
+):
+    await activity.refresh(
+        session,
+        settings,
+        request.app.state.activity_limiter,
+        request.app.state.activity_locks,
+        principal,
+        project_id,
+        client_ip(request),
+    )
+    return _redirect(_project_url(project_id))  # the README on the page may have changed too

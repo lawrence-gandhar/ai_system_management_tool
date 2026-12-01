@@ -1,16 +1,18 @@
 import re
 from urllib.parse import urlparse
 
-SERVICES = ("llm", "tts", "stt")
+SERVICES = ("llm", "tts", "stt", "embed")
 
 SERVICE_UNITS = {
     "llm": ("tokens", "requests"),
     "tts": ("characters", "requests"),
     "stt": ("audio_seconds", "requests"),
+    "embed": ("tokens", "requests"),
 }
 
 PROVIDER_BACKENDS = {
     "llm": {"ollama": {"ollama"}},
+    "embed": {"ollama": {"ollama"}},
     "tts": {"huggingface": {"mlx_audio", "hf_transformers"}},
     "stt": {"huggingface": {"mlx_whisper", "hf_transformers"}, "openai_whisper": {"openai_whisper"}},
 }

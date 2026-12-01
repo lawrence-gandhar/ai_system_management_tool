@@ -32,6 +32,7 @@ templates.env.globals["nav"] = (
     ("Models", "/portal/models", True, "box"),
     ("Users", "/portal/users", True, "users"),
     ("Analytics", "/portal/analytics", True, "chart"),
+    ("Staff activity", "/portal/activity", True, "chart"),
     ("Logs", "/portal/logs", True, "list"),
     ("Plugins", "/portal/plugins", True, "plug"),
 )

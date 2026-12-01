@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, ForeignKey, String, Text, UniqueConstraint
@@ -68,3 +68,28 @@ class ProjectReadme(TimestampMixin, Base):
     version: Mapped[int] = mapped_column()
 
     __mapper_args__ = {"version_id_col": version}
+
+
+class ProjectActivity(Base):
+    """State of the last commit history refresh of a project's repository."""
+
+    __tablename__ = "project_activity"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    repository_url: Mapped[str] = mapped_column(String(300))
+    last_commit_at: Mapped[datetime | None]
+    fetched_at: Mapped[datetime | None]
+    attempted_at: Mapped[datetime]
+    error: Mapped[str | None] = mapped_column(String(300))
+
+
+class ProjectCommitDay(Base):
+    """Non-merge commits by one author on one UTC day."""
+
+    __tablename__ = "project_commit_days"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    author_email: Mapped[str] = mapped_column(String(320), primary_key=True)
+    day: Mapped[date] = mapped_column(primary_key=True, index=True)
+    author_name: Mapped[str] = mapped_column(String(200))
+    commits: Mapped[int]

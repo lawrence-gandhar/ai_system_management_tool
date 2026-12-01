@@ -20,6 +20,7 @@
   </form>
   {% endif %}
 </section>
+{% include "partials/project_activity.html" %}
 <section class="card">
   <h2>README files</h2>
   {% if readmes %}
@@ -28,11 +29,14 @@
   </tbody></table>
   {% else %}<p class="muted">No README files yet.</p>{% endif %}
 </section>
+{% if featured %}
+<article class="card markdown" aria-label="{{ featured.filename }}">{{ featured_html }}</article>
+{% endif %}
 {% if can_edit %}
 <div class="grid">
   <section class="card">
     <h2>Import from GitHub</h2>
-    <p class="muted small">Copies the repository's README into <code>README.md</code>. Public repositories only.</p>
+    <p class="muted small"><code>README.md</code> follows the repository's README automatically until you edit or upload your own; replacing it here resumes that. Public repositories only.</p>
     <form hx-post="{{ base }}/readmes/import" hx-disabled-elt="find button">
       <label class="check"><input type="checkbox" name="overwrite" value="true"> Replace the existing README.md</label>
       <div class="actions"><button type="submit">Import README</button></div>

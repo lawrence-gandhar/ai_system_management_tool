@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
-from voice_plugin_sdk import repository_url_for
+from voice_plugin_sdk import DiscoveredModel, repository_url_for
 
 from app.db.models import AIModel, ModelStatus
 from app.modules.audit import service as audit
@@ -19,10 +19,11 @@ class SyncResult:
     registered: list[str] = field(default_factory=list)
     available: list[str] = field(default_factory=list)
     unavailable: list[str] = field(default_factory=list)
+    reclassified: list[str] = field(default_factory=list)
 
     @property
     def changed(self) -> bool:
-        return bool(self.registered or self.available or self.unavailable)
+        return bool(self.registered or self.available or self.unavailable or self.reclassified)
 
 
 class ModelSync:
@@ -39,24 +40,48 @@ class ModelSync:
             if not force and time.monotonic() - self._last_run < self._ttl_s:
                 return result
             async with self._sessionmaker() as session:
-                for task in sorted(self._runtimes.available_tasks()):
-                    await self._sync_task(session, task, result)
+                discovered = await self._discover()
+                await self._reclassify(session, discovered, result)
+                for task, found in discovered.items():
+                    await self._sync_task(session, task, found, result)
                 if result.changed:
                     audit.record(session, None, "model.synced", details=vars(result))
                 await session.commit()
             self._last_run = time.monotonic()
             return result
 
-    async def _sync_task(self, session, task: str, result: SyncResult) -> None:
+    async def _discover(self) -> dict[str, list[DiscoveredModel]]:
+        discovered: dict[str, list[DiscoveredModel]] = {}
+        for task in sorted(self._runtimes.available_tasks()):
+            runtime = self._runtimes.for_task(task)
+            if runtime.discovery_provider is None:
+                continue
+            try:
+                discovered[task] = await runtime.discover()
+            except Exception:
+                log.warning("model discovery failed for task %s", task, exc_info=True)
+        return discovered
+
+    async def _reclassify(self, session, discovered: dict[str, list[DiscoveredModel]], result: SyncResult) -> None:
+        """Move a registered model to the task whose runtime reports it, for example an embedding model."""
+        owners: dict[tuple[str, str], str] = {}
+        for task, found in discovered.items():
+            runtime = self._runtimes.for_task(task)
+            for item in found:
+                owners[runtime.discovery_provider, runtime.canonical_ref(item.source_ref)] = task
+        if not owners:
+            return
+        for model in await session.scalars(select(AIModel).where(AIModel.task.in_(self._runtimes.available_tasks()))):
+            runtime = self._runtimes.for_task(model.task)
+            task = owners.get((model.provider, runtime.canonical_ref(model.source_ref)))
+            if task and task != model.task:
+                model.task, model.is_default = task, False
+                result.reclassified.append(model.name)
+        await session.flush()
+
+    async def _sync_task(self, session, task: str, found: list[DiscoveredModel], result: SyncResult) -> None:
         runtime = self._runtimes.for_task(task)
         provider = runtime.discovery_provider
-        if provider is None:
-            return
-        try:
-            found = await runtime.discover()
-        except Exception:
-            log.warning("model discovery failed for task %s", task, exc_info=True)
-            return
         known = (await session.scalars(select(AIModel).where(AIModel.task == task, AIModel.provider == provider))).all()
         by_ref = {runtime.canonical_ref(m.source_ref): m for m in known}
         taken = set(await session.scalars(select(AIModel.name)))

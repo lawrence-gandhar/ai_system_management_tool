@@ -1,0 +1,30 @@
+{% import "macros.html" as m %}
+<section class="card" id="activity">
+  <div class="card-head">
+    <h2>Commit activity</h2>
+    {% if project.access != 'view' %}
+    <button class="secondary" hx-post="/portal/projects/{{ project.id }}/activity/refresh" hx-disabled-elt="this">Refresh</button>
+    {% endif %}
+  </div>
+  {% if activity.error %}<p class="flash error">Last refresh failed: {{ activity.error }}</p>{% endif %}
+  {% if activity.fetched_at %}
+  <div class="stats">
+    {{ m.stat("Commits", activity.commits_total) }}
+    {{ m.stat("Last 7 days", activity.commits_7d) }}
+    {{ m.stat("Last 30 days", activity.commits_30d) }}
+    {{ m.stat("Last commit", m.dt(activity.last_commit_at), "UTC") }}
+  </div>
+  <p class="muted small">Pushed commits on all branches, excluding merges. Read {{ m.dt(activity.fetched_at) }} UTC.</p>
+  {% if activity.contributors %}
+  <table><thead><tr><th>Contributor</th><th>Email</th><th>Account</th><th class="num">7 days</th><th class="num">30 days</th><th class="num">Total</th><th>Last commit</th></tr></thead><tbody>
+  {% for c in activity.contributors %}
+    <tr><td>{{ c.name }}</td><td>{{ c.email }}</td>
+      <td>{% if c.user_id %}<a href="/portal/users/{{ c.user_id }}">{{ m.badge('matched', 'ok') }}</a>{% else %}{{ m.badge('no match') }}{% endif %}</td>
+      <td class="num">{{ c.commits_7d }}</td><td class="num">{{ c.commits_30d }}</td><td class="num">{{ c.commits_total }}</td><td>{{ c.last_commit_on }}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  {% endif %}
+  {% elif not activity.error %}
+  <p class="muted">The commit history has not been read yet.</p>
+  {% endif %}
+</section>

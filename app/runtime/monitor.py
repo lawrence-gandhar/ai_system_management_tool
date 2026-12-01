@@ -194,13 +194,15 @@ class RuntimeMonitor:
         }
 
     async def _refresh_usage(self, session, state: TaskState, probe: RuntimeProbe) -> None:
-        last = await session.scalar(select(func.max(RequestLog.ts)).where(RequestLog.service == state.task))
+        # Services sharing one runtime server (chat and embeddings on Ollama) all count as use of it.
+        services = self._runtimes.sharing_provider(state.task)
+        last = await session.scalar(select(func.max(RequestLog.ts)).where(RequestLog.service.in_(services)))
         state.last_request_at = as_utc(last) if last else None
         names = [m.name for m in probe.loaded]
         if names:
             rows = await session.execute(
                 select(RequestLog.model_name, func.max(RequestLog.ts))
-                .where(RequestLog.service == state.task, RequestLog.model_name.in_(names))
+                .where(RequestLog.service.in_(services), RequestLog.model_name.in_(names))
                 .group_by(RequestLog.model_name)
             )
             state.model_last_used = {name: as_utc(ts) for name, ts in rows}

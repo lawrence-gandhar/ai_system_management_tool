@@ -43,6 +43,22 @@ class FakeOllamaCLI:
         self.removed.append(ref)
 
 
+class FakeOllamaClient:
+    """Models with "embed" in their name behave as embedding models."""
+
+    def __init__(self, cli: FakeOllamaCLI):
+        self._cli = cli
+
+    async def capabilities(self, model):
+        return ["embedding"] if "embed" in model else ["completion"]
+
+    async def embed(self, payload):
+        ref = payload["model"]
+        if ref not in self._cli.running_names:
+            self._cli.running_names.append(ref)
+        return {"embeddings": [[0.5, -1.0]], "prompt_eval_count": 2}
+
+
 class FakeTTSBackend:
     def load(self, spec): ...
 
@@ -89,6 +105,7 @@ def settings(tmp_path) -> Settings:
         api_key_pepper="p" * 40,
         cookie_secure=False,
         runtime_monitor_enabled=False,
+        activity_refresh_enabled=False,
         log_dir=tmp_path / "logs",
         login_max_attempts=3,
         default_rate_limit_rpm=1000,
@@ -104,7 +121,13 @@ async def app(settings, tmp_path, monkeypatch):
         await conn.run_sync(Base.metadata.create_all)
     application = create_app(settings, database=db)
     loaded = application.state.plugins.loaded
-    loaded["llm"].instance.runtime._cli = FakeOllamaCLI()
+    ollama_cli = FakeOllamaCLI()
+    for service in ("llm", "embed"):
+        runtime = loaded[service].instance.runtime
+        runtime._cli = ollama_cli
+        fake = FakeOllamaClient(ollama_cli)
+        monkeypatch.setattr(runtime._client, "capabilities", fake.capabilities)
+        monkeypatch.setattr(runtime._client, "embed", fake.embed)
     loaded["tts"].instance.runtime._backends = {"mlx_audio": FakeTTSBackend, "hf_transformers": FakeTTSBackend}
     loaded["stt"].instance.runtime._backends = {"mlx_whisper": FakeSTTBackend, "openai_whisper": FakeSTTBackend}
     async with application.router.lifespan_context(application):

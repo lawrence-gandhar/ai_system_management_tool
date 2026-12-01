@@ -5,7 +5,7 @@ from typing import Any, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from voice_plugin_sdk import resolve_reference, validate_model
 
-Task = Literal["llm", "tts", "stt"]
+Task = Literal["llm", "tts", "stt", "embed"]
 
 
 class ModelCreate(BaseModel):
@@ -74,6 +74,7 @@ class SyncOut(BaseModel):
     registered: list[str]
     available: list[str]
     unavailable: list[str]
+    reclassified: list[str]
 
 
 class ModelInspect(BaseModel):

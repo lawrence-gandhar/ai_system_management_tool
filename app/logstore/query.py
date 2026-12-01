@@ -37,9 +37,7 @@ class Term:
         if self.field is None:
             found = any(value in text for text in _texts(entry) for value in self.values)
         else:
-            found = any(
-                self._matches_value(text, value) for text in self._candidates(entry) for value in self.values
-            )
+            found = any(self._matches_value(text, value) for text in self._candidates(entry) for value in self.values)
         return found != self.negate
 
     def literals(self) -> tuple[bytes, ...] | None:

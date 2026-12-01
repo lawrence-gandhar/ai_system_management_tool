@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Form, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
-from voice_plugin_sdk import ApiError
+from voice_plugin_sdk import SERVICES, ApiError
 
 from app.core.config import Settings
 from app.core.deps import Db, client_ip, get_settings_dep
@@ -108,7 +108,7 @@ async def _keys_table(request: Request, session: Db, principal, **extra):
 @router.get("/keys")
 async def keys_page(request: Request, session: Db, principal: PortalUser):
     granted = (
-        ["llm", "tts", "stt"]
+        list(SERVICES)
         if principal.is_admin
         else [g.service for g in await get_grants(session, principal.user_id)]
     )

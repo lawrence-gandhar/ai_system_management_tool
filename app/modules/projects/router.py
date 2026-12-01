@@ -4,12 +4,14 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request, UploadFile
 
 from app.core.config import Settings
-from app.core.deps import CurrentUser, Db, client_ip, get_settings_dep
+from app.core.deps import Admin, CurrentUser, Db, client_ip, get_settings_dep
 from app.core.types import Page, Paged, PageSize
-from app.modules.projects import readmes, service
+from app.modules.projects import activity, readmes, service
 from app.modules.projects.schemas import (
+    ActivityOverview,
     MemberOut,
     MemberSet,
+    ProjectActivityOut,
     ProjectCreate,
     ProjectOut,
     ProjectUpdate,
@@ -21,6 +23,7 @@ from app.modules.projects.schemas import (
 )
 
 router = APIRouter(prefix="/projects", tags=["projects"])
+admin_router = APIRouter(prefix="/admin/project-activity", tags=["admin: projects"])
 
 AppSettings = Annotated[Settings, Depends(get_settings_dep)]
 
@@ -150,3 +153,33 @@ async def delete_readme(
     project_id: uuid.UUID, readme_id: uuid.UUID, request: Request, session: Db, principal: CurrentUser
 ):
     await readmes.delete_readme(session, principal, project_id, readme_id, client_ip(request))
+
+
+@router.get("/{project_id}/activity", response_model=ProjectActivityOut)
+async def get_activity(project_id: uuid.UUID, session: Db, principal: CurrentUser):
+    return await activity.get_activity(session, principal, project_id)
+
+
+@router.post("/{project_id}/activity/refresh", response_model=ProjectActivityOut)
+async def refresh_activity(
+    project_id: uuid.UUID, request: Request, session: Db, principal: CurrentUser, settings: AppSettings
+):
+    return await activity.refresh(
+        session,
+        settings,
+        request.app.state.activity_limiter,
+        request.app.state.activity_locks,
+        principal,
+        project_id,
+        client_ip(request),
+    )
+
+
+@admin_router.get("", response_model=ActivityOverview)
+async def activity_overview(
+    session: Db,
+    _: Admin,
+    inactive_days: Annotated[int, Query(ge=1, le=3650)] = activity.DEFAULT_INACTIVE_DAYS,
+    inactive_only: bool = False,
+):
+    return await activity.overview(session, inactive_days=inactive_days, inactive_only=inactive_only)

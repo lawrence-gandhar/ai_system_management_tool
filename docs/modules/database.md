@@ -11,6 +11,7 @@ PostgreSQL through SQLAlchemy 2.x (async, asyncpg) and Alembic. Set `DB_HOST`, `
 | `usage_counters`, `request_logs` | Monthly totals and per-request analytics |
 | `plugin_configs` | Plug-in enabled state |
 | `projects`, `project_members`, `project_readmes` | GitHub projects, sharing and README files ([projects.md](projects.md)) |
+| `project_activity`, `project_commit_days` | Last history refresh and daily commit counts per author |
 
 Audit entries and logs are files, not tables; see [logging.md](logging.md).
 

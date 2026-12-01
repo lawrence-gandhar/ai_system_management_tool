@@ -1,5 +1,7 @@
 {
   "models": [
+    {"name": "nomic-embed-text", "task": "embed", "provider": "ollama", "backend": "ollama", "source_ref": "nomic-embed-text:latest"},
+    {"name": "mxbai-embed-large", "task": "embed", "provider": "ollama", "backend": "ollama", "source_ref": "mxbai-embed-large:latest"},
     {"name": "kokoro-82m-bf16", "task": "tts", "provider": "huggingface", "backend": "mlx_audio", "repository_url": "https://huggingface.co/mlx-community/Kokoro-82M-bf16"},
     {"name": "kokoro-82m-4bit", "task": "tts", "provider": "huggingface", "backend": "mlx_audio", "repository_url": "https://huggingface.co/mlx-community/Kokoro-82M-4bit"},
     {"name": "bark-small", "task": "tts", "provider": "huggingface", "backend": "hf_transformers", "repository_url": "https://huggingface.co/suno/bark-small"},

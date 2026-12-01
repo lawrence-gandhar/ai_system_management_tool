@@ -289,6 +289,7 @@ async def test_project_pages(app, client):
     assert details.headers["HX-Redirect"] == url
     owner_page = (await client.get(url)).text
     assert "Sharing" in owner_page and "Delete project" in owner_page and "Renamed" in owner_page
+    assert "<h1>Two</h1>" in owner_page and "<h1>Up</h1>" not in owner_page
     assert not re.search(r"<script(?![^>]*\bsrc=)|\sstyle=|\son\w+=", owner_page)
 
     client.cookies.clear()

@@ -1,0 +1,25 @@
+{% import "macros.html" as m %}
+<section class="card">
+  <h2>Projects <span class="muted small">least recently active first</span></h2>
+  <table><thead><tr><th>Project</th><th>Owner</th><th>Status</th><th class="num">7 days</th><th class="num">30 days</th><th class="num">Total</th><th>Last commit</th><th>Read</th></tr></thead><tbody>
+  {% for p in overview.projects %}
+    <tr>
+      <td><a href="/portal/projects/{{ p.project_id }}">{{ p.name }}</a></td><td>{{ p.owner_email }}</td>
+      <td>{% if p.error %}<span class="badge warn" title="{{ p.error }}">refresh failed</span>{% endif %}
+          {% if p.fetched_at %}{{ m.badge('inactive', 'err') if p.inactive else m.badge('active', 'ok') }}{% elif not p.error %}{{ m.badge('not read yet') }}{% endif %}</td>
+      <td class="num">{{ p.commits_7d if p.fetched_at else '—' }}</td><td class="num">{{ p.commits_30d if p.fetched_at else '—' }}</td>
+      <td class="num">{{ p.commits_total if p.fetched_at else '—' }}</td><td>{{ m.dt(p.last_commit_at) }}</td><td>{{ m.dt(p.fetched_at) }}</td>
+    </tr>
+  {% else %}<tr><td colspan="8" class="muted">No projects found.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+<section class="card">
+  <h2>People <span class="muted small">across all projects, most active in 30 days first</span></h2>
+  <table><thead><tr><th>Name</th><th>Email</th><th>Account</th><th class="num">Repositories</th><th class="num">7 days</th><th class="num">30 days</th><th class="num">Total</th><th>Last commit</th></tr></thead><tbody>
+  {% for c in overview.people %}
+    <tr><td>{{ c.name }}</td><td>{{ c.email }}</td>
+      <td>{% if c.user_id %}<a href="/portal/users/{{ c.user_id }}">{{ m.badge('matched', 'ok') if c.commits_total else m.badge('no commits found', 'warn') }}</a>{% else %}{{ m.badge('no match') }}{% endif %}</td>
+      <td class="num">{{ c.repositories }}</td><td class="num">{{ c.commits_7d }}</td><td class="num">{{ c.commits_30d }}</td><td class="num">{{ c.commits_total }}</td><td>{{ c.last_commit_on or '—' }}</td></tr>
+  {% else %}<tr><td colspan="8" class="muted">No people to show.</td></tr>{% endfor %}
+  </tbody></table>
+</section>

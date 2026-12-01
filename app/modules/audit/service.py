@@ -13,6 +13,7 @@ from app.logstore.sections import Kind, section_for_action
 
 _PENDING = "audit_pending"
 
+
 def record(
     session: AsyncSession,
     actor_id: uuid.UUID | None,

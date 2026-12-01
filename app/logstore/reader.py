@@ -266,9 +266,7 @@ class _StreamFiles:
                         return True
             return False
 
-    def _within(
-        self, lines: Iterable[bytes], low: int, high: int
-    ) -> Generator[tuple[int, bytes], None, bool]:
+    def _within(self, lines: Iterable[bytes], low: int, high: int) -> Generator[tuple[int, bytes], None, bool]:
         for ts, line in self._stamped(lines):
             if ts < low:
                 return True
@@ -294,7 +292,7 @@ class _StreamFiles:
     def _block(self, handle: BinaryIO, block: Block) -> list[bytes]:
         try:
             data = read_block(handle, block)
-        except (OSError, EOFError, zlib.error):
+        except OSError, EOFError, zlib.error:
             self.stats.skipped += 1
             return []
         self.stats.budget.used += len(data)

@@ -7,7 +7,7 @@ from voice_plugin_sdk import SERVICE_UNITS
 
 from app.core.types import Password
 
-Service = Literal["llm", "tts", "stt"]
+Service = Literal["llm", "tts", "stt", "embed"]
 RoleName = Literal["admin", "staff"]
 UserStatus = Literal["active", "inactive", "deleted"]
 DeleteMode = Literal["soft", "permanent"]

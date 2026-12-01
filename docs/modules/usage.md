@@ -6,8 +6,9 @@ Every service call is authorized, metered and logged through `ServiceContext` (s
 
 1. API key scope (`service_not_in_key_scope`, 403)
 2. Rate limit per user, sliding one-minute window (`rate_limited`, 429, `Retry-After`)
-3. Grants, model availability and defaults (`model_not_available`, `no_default_model`, 404)
-4. Monthly quota (`quota_exceeded`, 429)
+3. Runtime reachable (`runtime_offline`, 503; see [Ollama monitoring](system.md#ollama-monitoring))
+4. Grants, model availability and defaults (`model_not_available`, `no_default_model`, 404), then the model must be started (`model_not_started`, 409)
+5. Monthly quota (`quota_exceeded`, 429)
 
 The rate limiter is in memory (single worker). Quota checks read the counter before the call, so concurrent requests can overshoot slightly.
 
@@ -18,6 +19,7 @@ The rate limiter is in memory (single worker). Quota checks read the counter bef
 | Service | Input text | Output text |
 | --- | --- | --- |
 | LLM | Every message sent, with its role | Reply (partial if the stream was cut) |
+| Embeddings | Every input text | None (vectors are not stored) |
 | TTS | Text to speak | None (audio is not stored) |
 | STT | File name, task, language (audio is not stored) | Transcript |
 

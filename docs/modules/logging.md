@@ -11,7 +11,7 @@ All logs are files under `LOG_DIR`; nothing is stored in the database.
     legacy0006-NNNN.jsonl.gz + .idx.json     audit rows imported from the former database table
 ```
 
-Sections: `auth`, `users`, `api_keys`, `models`, `usage`, `audit`, `plugins`, `system`, `logs`, `ollama`, `llm`, `tts`, `stt`, `projects`, `portal`, `core`. The mapping from module names, logger names and audit action prefixes is in `app/logstore/sections.py`; a new plug-in needs one line there, otherwise it logs to `core`.
+Sections: `auth`, `users`, `api_keys`, `models`, `usage`, `audit`, `plugins`, `system`, `logs`, `ollama`, `llm`, `tts`, `stt`, `embed`, `projects`, `portal`, `core`. The mapping from module names, logger names and audit action prefixes is in `app/logstore/sections.py`; a new plug-in needs one line there, otherwise it logs to `core`.
 
 | Kind | Content | Written |
 | --- | --- | --- |

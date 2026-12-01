@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Staff activity{% endblock %}
+{% block content %}
+{% call m.header("Staff activity", "Commits pushed to the repositories registered in Projects.") %}{% endcall %}
+<section class="card">
+  <form class="inline" hx-get="/portal/activity/results" hx-target="#activity-results" hx-trigger="load, change, submit">
+    <label>Inactive after (days) <input type="number" name="inactive_days" min="1" max="3650" value="{{ inactive_days }}" required></label>
+    <label class="check"><input type="checkbox" name="inactive_only" value="true"> Show only inactive projects</label>
+  </form>
+</section>
+<div id="activity-results">Loading…</div>
+<p class="muted small">Merge commits, pull requests, reviews and comments are not counted. Authors are matched to accounts by email, so commits made with a personal or GitHub "noreply" address appear without a match. Commit counts are only a rough measure of work.</p>
+{% endblock %}

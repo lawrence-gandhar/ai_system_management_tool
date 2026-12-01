@@ -41,8 +41,41 @@ Soft-deleting a user keeps their projects. Permanently deleting a user also dele
 
 ## GitHub import
 
-Public repositories only; no token is stored or sent. The server calls `api.github.com` (`GITHUB_TIMEOUT_S`, default 10) and saves whatever README GitHub reports for the default branch as `README.md`, whatever its original format. It is a one-time copy: import again to refresh it. Each user may import `GITHUB_IMPORTS_PER_MINUTE` (10) times a minute, and GitHub limits anonymous requests to 60 an hour for the whole server.
+Public repositories only; no token is stored or sent. The server calls `api.github.com` (`GITHUB_TIMEOUT_S`, default 10) and saves whatever README GitHub reports for the default branch as `README.md`, whatever its original format. Importing copies it immediately; it is then kept current as described under [Automatic sync](#automatic-sync). Each user may import `GITHUB_IMPORTS_PER_MINUTE` (10) times a minute, and GitHub limits anonymous requests to 60 an hour for the whole server.
+
+## Automatic sync
+
+Each repository refresh (see [Commit activity](#commit-activity)) also copies the README from the root of the default branch (`README.md`, `README.markdown` or `README`) into the project's `README.md`:
+
+- It creates the file if the project has none, including after it was deleted in the portal.
+- It updates the file only while its source is `github`. Editing it in the portal, or uploading or writing your own `README.md`, stops the sync; importing with replace resumes it.
+- A repository README that is missing, empty, not UTF-8 or larger than `README_MAX_KB` leaves the project's file unchanged.
+- It uses git, so it does not count against GitHub's API limit.
 
 ## Rendering
 
-Raw HTML in markdown is shown as text. Only `http`, `https`, `mailto` and `#` links are active, so relative links to files in the repository do not work. Images appear as links because the content security policy blocks remote images.
+The project page shows `README.md`, or the first file by name when there is none; the others open from the file list. Raw HTML in markdown is shown as text. Only `http`, `https`, `mailto` and `#` links are active, so relative links to files in the repository do not work. Images appear as links because the content security policy blocks remote images.
+
+## Commit activity
+
+Shows how much has been pushed to each project's repository. Admins see it per person on the portal's **Staff activity** page (`/portal/activity`) and on each project; everyone else who can view a project sees only its totals and last commit date.
+
+| Endpoint | Needs | Description |
+| --- | --- | --- |
+| `GET /api/v1/projects/{id}/activity` | view | Totals, last 7 and 30 days; `contributors` is null unless the caller is an admin |
+| `POST /api/v1/projects/{id}/activity/refresh` | edit | Read the history now. A failure is reported in `error` and keeps the previous figures |
+| `GET /api/v1/admin/project-activity` | admin | Projects and people: `inactive_days` (14), `inactive_only` |
+
+### How it is collected
+
+The server makes a temporary history-only clone (`git clone --bare --filter=tree:0`), reads `git log`, downloads only the README and deletes the clone. It needs `git` and HTTPS access to `github.com`, uses no token and no REST API quota, and ignores the server's git configuration and credentials. Renamed repositories are not followed: update the project's address.
+
+A background task reads each project again after `ACTIVITY_REFRESH_HOURS` (0.25, the minimum), checking every minute, so changes appear within about 16 minutes and new projects within about a minute. Reload an open page to see them. `ACTIVITY_REFRESH_ENABLED=false` turns off the automatic sync of both. Manual refreshes are limited to `ACTIVITY_REFRESHES_PER_MINUTE` (5) per user and audited. One download may take `GIT_TIMEOUT_S` (120); repositories above 200,000 commits are not counted. `GIT_BIN` selects the executable.
+
+### What the numbers mean
+
+- Pushed, non-merge commits on all branches, by author date in UTC. "Last 7 days" includes today.
+- Forks include the commits inherited from the original repository.
+- Authors match accounts by email. Personal or GitHub "noreply" addresses show without a match, and the account then appears as having no commits.
+- Across projects, a repository registered more than once counts once. Active staff with no matching commits are listed.
+- Pull requests, reviews and comments are not tracked. Commit counts are only a rough measure of work.

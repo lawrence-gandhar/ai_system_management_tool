@@ -31,6 +31,7 @@ Every model stores its `repository_url` (derived for models found in Ollama). **
 | Task | Provider | Backends | Reference |
 | --- | --- | --- | --- |
 | `llm` | `ollama` | `ollama` | Ollama tag, e.g. `qwen3:4b` |
+| `embed` | `ollama` | `ollama` | Ollama tag, e.g. `nomic-embed-text` |
 | `tts` | `huggingface` | `mlx_audio`, `hf_transformers` | repo id, e.g. `mlx-community/Kokoro-82M-bf16` |
 | `stt` | `huggingface` | `mlx_whisper`, `hf_transformers` | repo id |
 | `stt` | `openai_whisper` | `openai_whisper` | size, e.g. `large-v3-turbo` |
@@ -39,7 +40,7 @@ Ollama models are managed by running the `ollama` CLI on the host (`pull`, `run 
 
 ## Automatic discovery
 
-Models installed in Ollama (`ollama list`) are registered automatically as `llm` / `ollama` models, so nothing needs to be registered by hand. Discovery runs:
+Models installed in Ollama (`ollama list`) are registered automatically, so nothing needs to be registered by hand. The capabilities Ollama reports decide the task: embedding-only models are `embed`, all others `llm`. A model registered under the wrong one of these two is moved on the next sync and loses its default flag. Discovery runs:
 
 - at startup;
 - whenever an admin opens the model list or presses **Sync with Ollama** (`POST /api/v1/admin/models/sync`);
@@ -57,3 +58,19 @@ A model removed from Ollama is marked `registered` (no longer offered) and retur
 - Run a single uvicorn worker: loaded engines and rate limits live in process memory.
 
 TTS with Kokoro needs the packages in `requirements.txt` (`misaki`, `spacy`, `en_core_web_sm`, `phonemizer-fork`, `espeakng-loader`). A missing dependency returns a `backend_unavailable` error naming it.
+
+## Embeddings
+
+The `embed` plug-in (`packages/voice_ollama`) serves embedding models. They cannot be run from the Ollama CLI, so **Start** loads them by embedding a short text; **Stop** works as for other Ollama models. As with every service, the model must be started and the caller needs the `embed` grant (admins have it). API keys are created for the `embed` service.
+
+| Endpoint | Description |
+| --- | --- |
+| `POST /v1/embeddings` | OpenAI-compatible: `{model?, input: text or list of texts, encoding_format?: float\|base64, dimensions?}` |
+| `POST /api/v1/embed` | The same input; returns `{model, embeddings, usage}` |
+
+A request takes up to 2048 texts of at most 200,000 characters each and 2,000,000 in total. Ollama truncates a text longer than the model's context. Token ids as input are not accepted. Quotas count `tokens` or `requests`; input text is recorded in request logs like chat prompts, and vectors are not. `GET /v1/models` lists chat models only; use `GET /api/v1/me/models` to list embedding models.
+
+```bash
+curl http://127.0.0.1:8000/v1/embeddings -H "Authorization: Bearer vk_..." \
+  -H "Content-Type: application/json" -d '{"model":"nomic-embed-text","input":"your text"}'
+```

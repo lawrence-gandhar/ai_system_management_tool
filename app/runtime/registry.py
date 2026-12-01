@@ -18,6 +18,13 @@ class Runtimes:
     def available_tasks(self) -> set[str]:
         return set(self._by_task)
 
+    def sharing_provider(self, task: str) -> list[str]:
+        """``task`` and every other task whose models come from the same discovering provider."""
+        provider = self.for_task(task).discovery_provider
+        if provider is None:
+            return [task]
+        return sorted(t for t, runtime in self._by_task.items() if runtime.discovery_provider == provider)
+
 
 def to_spec(model: AIModel) -> ModelSpec:
     return ModelSpec(

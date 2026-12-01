@@ -191,7 +191,7 @@ def load_index(directory: Path, stem: str) -> Index | None:
         index = Index(int(payload["count"]), tuple(Block(*map(int, b)) for b in payload["blocks"]))
         end = index.blocks[-1].offset + index.blocks[-1].length if index.blocks else 0
         return index if end == segment_path(directory, stem, SEALED).stat().st_size else None
-    except (OSError, ValueError, KeyError, TypeError):
+    except OSError, ValueError, KeyError, TypeError:
         return None
 
 

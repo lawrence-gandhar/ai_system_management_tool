@@ -9,7 +9,7 @@ from app.core.types import as_utc, utcnow
 
 class ApiKeyCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
-    service: Literal["llm", "tts", "stt"]
+    service: Literal["llm", "tts", "stt", "embed"]
     model_ids: list[int] = Field(min_length=1, max_length=50)
     expires_at: datetime | None = None
 

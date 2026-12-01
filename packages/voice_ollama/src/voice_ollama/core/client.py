@@ -9,7 +9,9 @@ from voice_ollama.core.settings import OllamaSettings
 
 
 class OllamaError(RuntimeError):
-    pass
+    def __init__(self, message: str, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code
 
 
 class OllamaClient:
@@ -47,12 +49,28 @@ class OllamaClient:
             raise OllamaError("ollama server unreachable") from exc
         return {m["name"]: int(m["size"]) for m in response.json().get("models", []) if "name" in m and "size" in m}
 
+    async def capabilities(self, model: str) -> list[str]:
+        try:
+            response = await self._http.post("/api/show", json={"model": model}, timeout=10)
+            response.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise _error(exc) from exc
+        return response.json().get("capabilities", [])
+
+    async def embed(self, payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            response = await self._http.post("/api/embed", json=payload)
+            response.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise _error(exc) from exc
+        return response.json()
+
     async def chat(self, payload: dict[str, Any]) -> dict[str, Any]:
         try:
             response = await self._http.post("/api/chat", json={**payload, "stream": False})
             response.raise_for_status()
         except httpx.HTTPError as exc:
-            raise OllamaError(_describe(exc)) from exc
+            raise _error(exc) from exc
         return response.json()
 
     async def stream_chat(self, payload: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
@@ -65,16 +83,17 @@ class OllamaClient:
                     if line:
                         yield json.loads(line)
         except httpx.HTTPError as exc:
-            raise OllamaError(_describe(exc)) from exc
+            raise _error(exc) from exc
 
     async def aclose(self) -> None:
         await self._http.aclose()
 
 
-def _describe(exc: httpx.HTTPError) -> str:
+def _error(exc: httpx.HTTPError) -> OllamaError:
     if isinstance(exc, httpx.HTTPStatusError):
-        return f"ollama returned HTTP {exc.response.status_code}"
-    return "ollama server unreachable"
+        status = exc.response.status_code
+        return OllamaError(f"ollama returned HTTP {status}", status)
+    return OllamaError("ollama server unreachable")
 
 
 def describe_failure(exc: httpx.HTTPError) -> str:

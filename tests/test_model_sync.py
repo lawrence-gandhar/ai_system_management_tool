@@ -81,7 +81,7 @@ async def test_untagged_registration_matches_installed_latest(app, client, admin
     assert (await client.post("/api/v1/admin/models", headers=admin, json=body)).json()["status"] == "registered"
     install_ollama_model(app, "phi4-mini:latest")
     result = (await client.post("/api/v1/admin/models/sync", headers=admin)).json()
-    assert result == {"registered": [], "available": ["phi4"], "unavailable": []}
+    assert result == {"registered": [], "available": ["phi4"], "unavailable": [], "reclassified": []}
     assert [m["name"] for m in (await client.get("/api/v1/admin/models", headers=admin)).json()] == ["phi4"]
 
 
@@ -114,9 +114,10 @@ async def test_sync_is_throttled_unless_forced(app, client, admin):
     app.state.model_sync._last_run = float("-inf")
     await app.state.model_sync.run()
     await app.state.model_sync.run()
-    assert len(calls) == 1
+    per_run = 2  # the chat and embedding runtimes each list what Ollama has installed
+    assert len(calls) == per_run
     await app.state.model_sync.run(force=True)
-    assert len(calls) == 2
+    assert len(calls) == 2 * per_run
 
 
 async def test_sync_endpoint_is_admin_only_and_audited(app, client, admin, staff):

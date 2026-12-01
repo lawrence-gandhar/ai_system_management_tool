@@ -3,7 +3,7 @@
 {% block title %}API keys{% endblock %}
 {% block content %}
 {% call m.header("API keys") %}{% endcall %}
-<p class="muted">Use a key as <code>Authorization: Bearer &lt;key&gt;</code> against <code>/v1</code> (OpenAI-compatible), <code>/api/v1/llm</code>, <code>/api/v1/tts</code> and <code>/api/v1/stt</code>.</p>
+<p class="muted">Use a key as <code>Authorization: Bearer &lt;key&gt;</code> against <code>/v1</code> (OpenAI-compatible), <code>/api/v1/llm</code>, <code>/api/v1/tts</code>, <code>/api/v1/stt</code> and <code>/api/v1/embed</code>.</p>
 {% if services %}
 <section class="card">
   <div class="card-head"><h2>Create a key</h2><span class="muted small">One key per service. A key can only call the models you select.</span></div>

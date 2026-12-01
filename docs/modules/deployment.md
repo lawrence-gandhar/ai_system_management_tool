@@ -15,6 +15,33 @@ uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --workers 1
 - `CORS_ORIGINS` is an allow-list (JSON list); `*` is rejected.
 - `ffmpeg` and `ffprobe` must be on `PATH` for speech-to-text.
 
+## Settings
+
+Settings are read from `.env`; [`.env.example`](../../.env.example) lists the common ones. Each module's document describes its own. General ones:
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `APP_NAME` | `AI System Management Portal` | Name shown in the portal |
+| `DEFAULT_RATE_LIMIT_RPM` | `60` | Service requests per minute for users without their own limit |
+| `MAX_REQUEST_MB` | `100` | Largest request body |
+
+## Local network (development)
+
+```bash
+.claude/skills/run-system/run_system.sh [start|restart|stop|status]
+```
+
+Runs Ollama as a launchd service on `0.0.0.0:11434` and the app in reload mode on `0.0.0.0:8000` (`OLLAMA_LISTEN`, `APP_HOST`, `APP_PORT` override these). It does not run migrations. App output goes to `logs/server-console.log`.
+
+- `COOKIE_SECURE=true` serves HTTPS with a self-signed certificate in `certs/`; `false` serves plain HTTP, so passwords and API keys cross the network unencrypted.
+- Ollama has no authentication: anyone who can reach port 11434 can use it, bypassing the portal's access control and quotas.
+
+This is not the production setup described under Run.
+
+## Git
+
+Project commit activity needs `git` on the server and outbound HTTPS to `github.com` (see [projects.md](projects.md)).
+
 ## Ollama
 
 `OLLAMA_HOST` is passed to every `ollama` CLI call and used for HTTP requests. The CLI runs with stdin closed and a timeout (`OLLAMA_CMD_TIMEOUT_S`; pulls use `OLLAMA_PULL_TIMEOUT_S`).

@@ -11,6 +11,8 @@ from tests.conftest import add_model, make_user
 
 
 class ScriptedRuntime:
+    discovery_provider = None
+
     def __init__(self):
         self.next = RuntimeProbe(online=True, version="0.1")
 

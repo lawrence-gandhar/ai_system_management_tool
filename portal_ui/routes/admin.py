@@ -10,6 +10,7 @@ from app.modules.models import service as models
 from app.modules.models.catalog import catalog_by_task, load_catalog
 from app.modules.models.schemas import ModelCreate
 from app.modules.plugins import service as plugins
+from app.modules.projects import activity
 from app.modules.usage.service import quota_status
 from app.modules.users import service as users
 from app.modules.users.schemas import GrantIn, PasswordReset, QuotaIn, RateLimitIn, UserCreate, UserUpdate
@@ -92,6 +93,23 @@ async def model_action(model_id: int, action: str, request: Request, session: Db
 async def delete_model(model_id: int, request: Request, session: Db, admin: PortalAdmin, purge: bool = False):
     await models.delete_model(session, request.app.state.runtimes, admin.user_id, model_id, purge, client_ip(request))
     return await _models_table(request, session)
+
+
+@router.get("/activity")
+async def activity_page(request: Request, principal: PortalAdmin):
+    return render(request, "activity.html", principal=principal, inactive_days=activity.DEFAULT_INACTIVE_DAYS)
+
+
+@router.get("/activity/results")
+async def activity_results(
+    request: Request,
+    session: Db,
+    _: PortalAdmin,
+    inactive_days: Annotated[int, Query(ge=1, le=3650)] = activity.DEFAULT_INACTIVE_DAYS,
+    inactive_only: bool = False,
+):
+    result = await activity.overview(session, inactive_days=inactive_days, inactive_only=inactive_only)
+    return render(request, "partials/activity_results.html", overview=result)
 
 
 @router.get("/users")

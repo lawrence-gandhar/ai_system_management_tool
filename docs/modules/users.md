@@ -16,8 +16,8 @@ Admin-only user management. Staff never reach these endpoints.
 
 ## Rules
 
-- A grant is a service (`llm`, `tts`, `stt`) plus either all models or a list of models of that task. Admins can use every service and model.
-- Quota units: `tokens` or `requests` for `llm`, `characters` or `requests` for `tts`, `audio_seconds` or `requests` for `stt`. Periods are calendar months in UTC.
+- A grant is a service (`llm`, `tts`, `stt`, `embed`) plus either all models or a list of models of that task. Admins can use every service and model.
+- Quota units: `tokens` or `requests` for `llm`, `characters` or `requests` for `tts`, `audio_seconds` or `requests` for `stt`, `tokens` or `requests` for `embed`. Periods are calendar months in UTC.
 - The last active admin cannot be demoted or deactivated. To block sign-in but keep the account, deactivate it instead of deleting it.
 - Email changes are lowercased, must be unique, and sign the user out of existing sessions. The audit entry records the previous email.
 - **Soft delete** (`mode=soft`) signs the user out, revokes their API keys, blocks sign-in and hides the account from the default list. Access, quotas, usage and history stay, and the email stays reserved. Deleted users cannot be edited until restored (`user_deleted`).

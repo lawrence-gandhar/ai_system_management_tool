@@ -14,7 +14,7 @@ from portal_ui.rendering import PortalRoute, render
 
 router = APIRouter(prefix="/portal", route_class=PortalRoute, include_in_schema=False)
 
-Service = Annotated[str, Query(pattern="^(|llm|tts|stt)$")]
+Service = Annotated[str, Query(pattern="^(|llm|tts|stt|embed)$")]
 Status = Annotated[str, Query(pattern="^(|ok|error)$")]
 
 

@@ -1,5 +1,6 @@
 """README files attached to a project."""
 
+import logging
 import uuid
 from collections.abc import Sequence
 
@@ -20,6 +21,8 @@ from app.modules.audit import service as audit
 from app.modules.projects import github
 from app.modules.projects.schemas import ReadmeCreate, ReadmeUpdate
 from app.modules.projects.service import Access, get_project
+
+log = logging.getLogger(__name__)
 
 MAX_READMES = 20
 IMPORT_FILENAME = "README.md"
@@ -78,6 +81,19 @@ async def get_readme(
     return await _find(session, project_id, readme_id)
 
 
+async def featured_readme(session: AsyncSession, actor: Principal, project_id: uuid.UUID) -> ProjectReadme | None:
+    """``README.md`` if the project has one, otherwise its first file by name."""
+    await get_project(session, actor, project_id)
+    return await session.scalar(
+        select(ProjectReadme)
+        .where(ProjectReadme.project_id == project_id)
+        .order_by(func.lower(ProjectReadme.filename) != IMPORT_FILENAME.lower(), ProjectReadme.filename)
+        .limit(1)
+        # list_readmes may already hold this row with its content deferred.
+        .execution_options(populate_existing=True)
+    )
+
+
 async def _by_filename(session: AsyncSession, project_id: uuid.UUID, filename: str) -> ProjectReadme | None:
     return await session.scalar(
         select(ProjectReadme)
@@ -86,10 +102,10 @@ async def _by_filename(session: AsyncSession, project_id: uuid.UUID, filename: s
     )
 
 
-def _audit(session: AsyncSession, actor: Principal, action: str, readme: ProjectReadme, ip: str | None) -> None:
+def _audit(session: AsyncSession, actor: Principal | None, action: str, readme: ProjectReadme, ip: str | None) -> None:
     audit.record(
         session,
-        actor.user_id,
+        actor.user_id if actor else None,
         action,
         target_type="project",
         target_id=readme.project_id,
@@ -100,7 +116,7 @@ def _audit(session: AsyncSession, actor: Principal, action: str, readme: Project
 
 async def _add(
     session: AsyncSession,
-    actor: Principal,
+    actor: Principal | None,
     project_id: uuid.UUID,
     filename: str,
     content: str,
@@ -173,6 +189,7 @@ async def update_readme(
     if readme.version != data.version:
         raise _conflict()
     readme.content = _clean(settings, data.content)
+    readme.source = ReadmeSource.MANUAL  # an edited file is no longer synced from the repository
     _audit(session, actor, "project.readme_updated", readme, ip)
     try:
         await session.commit()
@@ -192,6 +209,24 @@ async def delete_readme(
         await session.commit()
     except StaleDataError as exc:
         raise _conflict() from exc
+
+
+async def sync_repository_readme(session: AsyncSession, settings: Settings, project_id: uuid.UUID, data: bytes) -> None:
+    """Keep ``README.md`` matching the repository; edited and uploaded files are left alone."""
+    try:
+        content = _clean(settings, _decode(data))
+        readme = await _by_filename(session, project_id, IMPORT_FILENAME)
+        action = "project.readme_synced"
+        if readme is None:
+            await _add(session, None, project_id, IMPORT_FILENAME, content, ReadmeSource.GITHUB, action, None)
+        elif readme.source == ReadmeSource.GITHUB and readme.content != content:
+            readme.content = content
+            _audit(session, None, action, readme, None)
+            await session.commit()
+    except ApiError as exc:
+        log.warning("could not sync the README of project %s: %s", project_id, exc.detail)
+    except StaleDataError:  # changed while being synced; the next refresh reads it again
+        await session.rollback()
 
 
 async def import_readme(

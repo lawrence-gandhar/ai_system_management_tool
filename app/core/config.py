@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     readme_max_kb: int = Field(512, ge=1, le=5120)
     github_timeout_s: float = Field(10, gt=0, le=60)
     github_imports_per_minute: int = Field(10, ge=1)
+    activity_refresh_enabled: bool = True
+    activity_refresh_hours: float = Field(0.25, ge=0.25, le=720)
+    activity_refreshes_per_minute: int = Field(5, ge=1)
+    git_bin: str = Field("git", min_length=1)
+    git_timeout_s: float = Field(120, gt=0, le=900)
     admin_email: EmailStr | None = None
     admin_password: SecretStr | None = Field(default=None, min_length=1)
 

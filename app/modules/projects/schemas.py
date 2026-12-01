@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
@@ -84,3 +84,47 @@ class ReadmeSummary(BaseModel):
 
 class ReadmeOut(ReadmeSummary):
     content: str
+
+
+class ActivityTotals(BaseModel):
+    """Counts are null until the repository's history has been read at least once."""
+
+    fetched_at: datetime | None = None
+    attempted_at: datetime | None = None
+    error: str | None = None
+    last_commit_at: datetime | None = None
+    commits_total: int | None = None
+    commits_7d: int | None = None
+    commits_30d: int | None = None
+
+
+class Contributor(BaseModel):
+    email: str
+    name: str
+    user_id: uuid.UUID | None = None
+    commits_total: int = 0
+    commits_7d: int = 0
+    commits_30d: int = 0
+    last_commit_on: date | None = None
+
+
+class PersonActivity(Contributor):
+    repositories: int = 0
+
+
+class ProjectActivityOut(ActivityTotals):
+    contributors: list[Contributor] | None = None
+
+
+class ProjectActivityRow(ActivityTotals):
+    project_id: uuid.UUID
+    name: str
+    owner_email: str
+    github_url: str
+    inactive: bool
+
+
+class ActivityOverview(BaseModel):
+    inactive_days: int
+    projects: list[ProjectActivityRow]
+    people: list[PersonActivity]

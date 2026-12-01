@@ -5,7 +5,7 @@
 {% call m.header("Analytics", "Who used which service, when, for how long and for what.") %}{% endcall %}
 <form id="filters" class="card inline" hx-get="/portal/analytics/summary" hx-target="#summary" hx-trigger="load, change" hx-include="this" data-analytics-filters>
   <label>User <select name="user_id"><option value="">All</option>{% for u in users %}<option value="{{ u.id }}">{{ u.email }}</option>{% endfor %}</select></label>
-  <label>Service <select name="service"><option value="">All</option><option>llm</option><option>tts</option><option>stt</option></select></label>
+  <label>Service <select name="service"><option value="">All</option><option>llm</option><option>tts</option><option>stt</option><option>embed</option></select></label>
   <label>Period <select name="days"><option value="1">24 hours</option><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label>
   <label>Outcome <select name="status"><option value="">All</option><option value="ok">Success</option><option value="error">Errors</option></select></label>
 </form>

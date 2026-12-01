@@ -5,13 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "voice-ollama"
 version = "0.1.0"
-description = "Ollama health and LLM plug-ins managed through the host Ollama CLI"
+description = "Ollama health, LLM and embedding plug-ins managed through the host Ollama CLI"
 requires-python = ">=3.14"
 dependencies = ["voice-plugin-sdk", "httpx", "pydantic>=2", "pydantic-settings", "fastapi"]
 
 [project.entry-points."voice_agent.plugins"]
 ollama_health = "voice_ollama.health.plugin:create_plugin"
 llm = "voice_ollama.llm.plugin:create_plugin"
+embed = "voice_ollama.embed.plugin:create_plugin"
 
 [tool.setuptools.packages.find]
 where = ["src"]

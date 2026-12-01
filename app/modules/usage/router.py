@@ -23,7 +23,7 @@ from app.modules.usage.service import quota_status
 router = APIRouter(prefix="/admin/analytics", tags=["admin: analytics"])
 me_router = APIRouter(prefix="/me", tags=["me"])
 
-Service = Annotated[str | None, Query(pattern="^(llm|tts|stt)$")]
+Service = Annotated[str | None, Query(pattern="^(llm|tts|stt|embed)$")]
 Model = Annotated[str | None, Query(max_length=200)]
 
 

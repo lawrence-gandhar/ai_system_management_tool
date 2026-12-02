@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -6,6 +6,26 @@ from pydantic import BaseModel, ConfigDict, Field
 class Message(BaseModel):
     role: Literal["system", "user", "assistant"]
     content: str = Field(max_length=200_000)
+
+
+class JsonSchemaSpec(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    schema_: dict[str, Any] = Field(alias="schema")
+
+
+class ResponseFormat(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["text", "json_object", "json_schema"]
+    json_schema: JsonSchemaSpec | None = None
+
+    def ollama_format(self) -> str | dict[str, Any] | None:
+        if self.type == "json_object":
+            return "json"
+        if self.type == "json_schema" and self.json_schema:
+            return self.json_schema.schema_
+        return None
 
 
 class ChatRequest(BaseModel):
@@ -18,6 +38,8 @@ class ChatRequest(BaseModel):
     top_p: float | None = Field(default=None, gt=0, le=1)
     max_tokens: int | None = Field(default=None, ge=1, le=131_072)
     stop: list[str] | None = Field(default=None, max_length=8)
+    response_format: ResponseFormat | None = None
+    think: bool | None = None
 
 
 class GenerateRequest(BaseModel):

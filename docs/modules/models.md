@@ -22,7 +22,7 @@ Suggested models are not in code. They are read from `config/model_catalog.json`
              "repository_url": "https://huggingface.co/org/repo"}]}
 ```
 
-`source_ref` is optional when `repository_url` is a Hugging Face (`https://huggingface.co/<org>/<repo>`) or Ollama (`https://ollama.com/library/<model>[:<tag>]`, `https://ollama.com/<user>/<model>[:<tag>]`) URL: it is derived from the URL, and a mismatch is rejected. `openai_whisper` entries give `source_ref` and may carry an informational URL. Registering by URL is how a model is downloaded from a repository: register it, then press Download.
+`source_ref` is optional when `repository_url` is a Hugging Face (`https://huggingface.co/<org>/<repo>`) or Ollama (`https://ollama.com/library/<model>[:<tag>]`, `https://ollama.com/<user>/<model>[:<tag>]`) URL: it is derived from the URL, and a mismatch is rejected. `openai_whisper` entries give `source_ref` and may carry an informational URL. The catalog suggests small non-thinking LLMs (`qwen3-4b-instruct-2507`, `gemma3-4b`, `llama3.2-3b`) that suit structured output on a 16 GB host. Registering by URL is how a model is downloaded from a repository: register it, then press Download.
 
 Every model stores its `repository_url` (derived for models found in Ollama). **Check size** on the Models page and `GET /inspect` return the exact download size from the repository (Hugging Face file metadata, or the Ollama registry manifest). Registered models report `size_bytes` on the host: bytes from the Ollama server (`/api/tags`, falling back to the rounded CLI value) or the size of the files in `MODELS_DIR`.
 

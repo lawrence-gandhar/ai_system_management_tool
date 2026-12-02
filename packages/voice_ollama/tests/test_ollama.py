@@ -241,3 +241,34 @@ async def test_runtime_discovers_installed_models():
     ]
     assert runtime.discovery_provider == "ollama"
     assert runtime.canonical_ref("phi4-mini") == "phi4-mini:latest"
+
+
+@respx.mock
+async def test_structured_output_sets_format_and_disables_thinking():
+    schema = {"type": "object", "properties": {"a": {"type": "string"}}}
+    respx.post("http://127.0.0.1:11434/api/show").respond(json={"capabilities": ["completion", "thinking"]})
+    route = respx.post("http://127.0.0.1:11434/api/chat").respond(json=CHAT_DONE)
+    service = LLMService(OllamaClient(settings()), settings())
+    request = ChatRequest(
+        messages=[Message(role="user", content="hi")],
+        response_format={"type": "json_schema", "json_schema": {"name": "x", "schema": schema}},
+    )
+    await service.chat(spec(), request, Usage())
+    sent = json.loads(route.calls[0].request.content)
+    assert sent["format"] == schema and sent["think"] is False
+    plain = ChatRequest(messages=[Message(role="user", content="hi")])
+    await service.chat(spec(), plain, Usage())
+    assert "format" not in json.loads(route.calls[1].request.content)
+    assert "think" not in json.loads(route.calls[1].request.content)
+    explicit = ChatRequest(messages=[Message(role="user", content="hi")], think=True, response_format={"type": "json_object"})
+    await service.chat(spec(), explicit, Usage())
+    sent = json.loads(route.calls[2].request.content)
+    assert sent["format"] == "json" and sent["think"] is True
+
+
+@respx.mock
+async def test_timeout_maps_to_504():
+    respx.post("http://127.0.0.1:11434/api/chat").mock(side_effect=httpx.ReadTimeout("slow"))
+    with pytest.raises(OllamaError) as excinfo:
+        await OllamaClient(settings()).chat({"model": "x", "messages": []})
+    assert excinfo.value.status_code == 504

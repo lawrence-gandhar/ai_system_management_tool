@@ -93,6 +93,8 @@ def _error(exc: httpx.HTTPError) -> OllamaError:
     if isinstance(exc, httpx.HTTPStatusError):
         status = exc.response.status_code
         return OllamaError(f"ollama returned HTTP {status}", status)
+    if isinstance(exc, httpx.TimeoutException):
+        return OllamaError("ollama request timed out", 504)
     return OllamaError("ollama server unreachable")
 
 

@@ -1,6 +1,9 @@
 {
   "models": [
     {"name": "nomic-embed-text", "task": "embed", "provider": "ollama", "backend": "ollama", "source_ref": "nomic-embed-text:latest"},
+    {"name": "qwen3-4b-instruct-2507", "task": "llm", "provider": "ollama", "backend": "ollama", "repository_url": "https://ollama.com/library/qwen3:4b-instruct-2507-q4_K_M"},
+    {"name": "gemma3-4b", "task": "llm", "provider": "ollama", "backend": "ollama", "repository_url": "https://ollama.com/library/gemma3:4b"},
+    {"name": "llama3.2-3b", "task": "llm", "provider": "ollama", "backend": "ollama", "repository_url": "https://ollama.com/library/llama3.2:3b"},
     {"name": "mxbai-embed-large", "task": "embed", "provider": "ollama", "backend": "ollama", "source_ref": "mxbai-embed-large:latest"},
     {"name": "kokoro-82m-bf16", "task": "tts", "provider": "huggingface", "backend": "mlx_audio", "repository_url": "https://huggingface.co/mlx-community/Kokoro-82M-bf16"},
     {"name": "kokoro-82m-4bit", "task": "tts", "provider": "huggingface", "backend": "mlx_audio", "repository_url": "https://huggingface.co/mlx-community/Kokoro-82M-4bit"},

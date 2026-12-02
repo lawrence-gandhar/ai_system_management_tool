@@ -221,7 +221,8 @@ def test_catalog_comes_from_file_not_code(tmp_path):
 
 async def test_catalog_endpoint_lists_only_installed_tasks(client, admin):
     body = (await client.get("/api/v1/admin/models/catalog", headers=admin)).json()
-    assert set(body) == {"llm", "tts", "stt", "embed"} and body["llm"] == []
+    assert set(body) == {"llm", "tts", "stt", "embed"} and body["llm"]
+    assert all(e["repository_url"].startswith("https://ollama.com/") for e in body["llm"])
     assert body["tts"][0]["repository_url"].startswith("https://huggingface.co/")
 
 

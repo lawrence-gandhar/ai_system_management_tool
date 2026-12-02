@@ -36,24 +36,39 @@ class LLMService:
     def __init__(self, client: OllamaClient, settings: OllamaSettings):
         self._client = client
         self._settings = settings
+        self._thinking: dict[str, bool] = {}
 
-    def _payload(self, spec: ModelSpec, request: ChatRequest) -> dict[str, Any]:
+    async def _supports_thinking(self, model: str) -> bool:
+        if model not in self._thinking:
+            self._thinking[model] = "thinking" in await self._client.capabilities(model)
+        return self._thinking[model]
+
+    async def _think(self, spec: ModelSpec, request: ChatRequest, structured: bool) -> bool | None:
+        if request.think is not None:
+            return request.think
+        return False if structured and await self._supports_thinking(spec.source_ref) else None
+
+    async def _payload(self, spec: ModelSpec, request: ChatRequest) -> dict[str, Any]:
         options = {
             "temperature": request.temperature,
             "top_p": request.top_p,
             "num_predict": request.max_tokens,
             "stop": request.stop,
         }
-        return {
+        fmt = request.response_format.ollama_format() if request.response_format else None
+        payload = {
             "model": spec.source_ref,
             "messages": [m.model_dump() for m in request.messages],
             "options": {k: v for k, v in options.items() if v is not None},
             "keep_alive": self._settings.keep_alive,
+            "format": fmt,
+            "think": await self._think(spec, request, fmt is not None),
         }
+        return {k: v for k, v in payload.items() if v is not None}
 
     async def chat(self, spec: ModelSpec, request: ChatRequest, usage: Usage) -> ChatResult:
         _record_input(usage, request)
-        record = await self._client.chat(self._payload(spec, request))
+        record = await self._client.chat(await self._payload(spec, request))
         _record_usage(usage, record)
         text = record["message"]["content"]
         usage.output.append(text)
@@ -65,7 +80,7 @@ class LLMService:
         """Yields (delta, finish). An empty delta with no finish is a throttled 'still thinking' heartbeat."""
         _record_input(usage, request)
         last_beat = float("-inf")
-        async for record in self._client.stream_chat(self._payload(spec, request)):
+        async for record in self._client.stream_chat(await self._payload(spec, request)):
             message = record.get("message", {})
             if record.get("done"):
                 _record_usage(usage, record)

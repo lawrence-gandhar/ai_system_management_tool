@@ -20,6 +20,8 @@ Encoder = Callable[[str, str | None, Usage], dict[str, Any] | None]
 
 def _upstream_error(exc: OllamaError) -> ApiError:
     log.warning("ollama request failed: %s", exc)
+    if exc.status_code == 504:
+        return ApiError(504, "llm_upstream_timeout", "LLM backend timed out")
     return ApiError(502, "llm_upstream_error", "LLM backend request failed")
 
 

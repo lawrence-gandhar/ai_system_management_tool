@@ -121,6 +121,7 @@ async def keys_page(request: Request, session: Db, principal: PortalUser):
         services=granted,
         started={s: [{"id": m.id, "name": m.name} for m in started if m.task == s] for s in granted},
         keys=await keys.list_keys(session, principal.user_id),
+        mine=True,
     )
 
 

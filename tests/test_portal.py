@@ -148,6 +148,7 @@ async def test_revoked_key_can_be_deleted_from_the_portal(app, client):
         "/portal/keys", data={"name": "ci", "service": "llm", "model_ids": [model_id]}, headers=_csrf(client)
     )
     assert "Delete</button>" not in created.text
+    assert 'hx-delete="/portal/keys/' in (await client.get("/portal/keys")).text
     key_id = re.search(r"/portal/keys/([0-9a-f-]{36})", created.text).group(1)
     revoked = await client.delete(f"/portal/keys/{key_id}", headers=_csrf(client))
     assert "Delete</button>" in revoked.text

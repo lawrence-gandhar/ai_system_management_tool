@@ -172,3 +172,26 @@ async def test_started_filter_lists_only_running_models(app, client, staff):
     started = (await client.get("/api/v1/me/models", headers=headers, params={"task": "llm", "started": True})).json()
     assert {m["name"] for m in everything} == {"idle:1b", "qwen3:4b"}
     assert [m["name"] for m in started] == ["qwen3:4b"]
+
+
+async def test_only_revoked_keys_can_be_deleted_and_logs_are_kept(app, client, staff, admin):
+    _, headers = staff
+    created = (await _create_key(client, headers, app)).json()
+    path = f"/api/v1/me/api-keys/{created['id']}/permanent"
+    blocked = await client.delete(path, headers=headers)
+    assert blocked.status_code == 409 and blocked.json()["error"]["code"] == "api_key_not_revoked"
+
+    await client.delete(f"/api/v1/me/api-keys/{created['id']}", headers=headers)
+    other = await make_user(app, "other@example.com")
+    other_headers = {
+        "Authorization": "Bearer "
+        + (
+            await client.post("/api/v1/auth/login", json={"email": "other@example.com", "password": "Passw0rd-long!"})
+        ).json()["access_token"]
+    }
+    assert other.id and (await client.delete(path, headers=other_headers)).status_code == 404
+    assert (await client.delete(path, headers=headers)).status_code == 204
+    assert (await client.get("/api/v1/me/api-keys", headers=headers)).json() == []
+    assert (await client.delete(path, headers=headers)).status_code == 404
+    audit = await client.get("/api/v1/admin/audit", headers=admin, params={"action": "api_key.deleted"})
+    assert len(audit.json()["items"]) == 1

@@ -17,7 +17,9 @@
       <td>{{ m.dt(k.created_at) }}</td><td>{{ m.dt(k.last_used_at) }}</td><td>{{ m.dt(k.expires_at) }}</td>
       <td>{% if k.revoked_at %}<span class="badge err">revoked</span>{% else %}<span class="badge ok">active</span>{% endif %}</td>
       <td>{% if not k.revoked_at %}<button class="danger" hx-confirm="Revoke this key? Applications using it will stop working."
-          hx-delete="{{ '/portal/keys/' ~ k.id if mine else '/portal/users/' ~ owner_id ~ '/keys/' ~ k.id }}" hx-target="closest section" hx-swap="outerHTML">Revoke</button>{% endif %}</td>
+          hx-delete="{{ '/portal/keys/' ~ k.id if mine else '/portal/users/' ~ owner_id ~ '/keys/' ~ k.id }}" hx-target="closest section" hx-swap="outerHTML">Revoke</button>
+      {% else %}<button class="danger secondary" hx-confirm="Delete this revoked key from the list? This cannot be undone."
+          hx-delete="{{ '/portal/keys/' ~ k.id ~ '/permanent' if mine else '/portal/users/' ~ owner_id ~ '/keys/' ~ k.id ~ '/permanent' }}" hx-target="closest section" hx-swap="outerHTML">Delete</button>{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody></table>

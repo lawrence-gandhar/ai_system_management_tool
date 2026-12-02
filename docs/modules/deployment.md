@@ -33,7 +33,7 @@ Settings are read from `.env`; [`.env.example`](../../.env.example) lists the co
 
 Runs Ollama as a launchd service on `0.0.0.0:11434` and the app in reload mode on `0.0.0.0:8000` (`OLLAMA_LISTEN`, `APP_HOST`, `APP_PORT` override these). It does not run migrations. App output goes to `logs/server-console.log`.
 
-- `COOKIE_SECURE=true` serves HTTPS with a self-signed certificate in `certs/`; `false` serves plain HTTP, so passwords and API keys cross the network unencrypted.
+- `COOKIE_SECURE=true` serves HTTPS with a self-signed certificate in `certs/`; `false` serves plain HTTP, so passwords and API keys cross the network unencrypted, and browsers block Playground microphone recording except on `localhost`.
 - Ollama has no authentication: anyone who can reach port 11434 can use it, bypassing the portal's access control and quotas.
 
 This is not the production setup described under Run.

@@ -270,6 +270,14 @@ async def revoke_user_key(user_id: uuid.UUID, key_id: uuid.UUID, request: Reques
     )
 
 
+@router.delete("/users/{user_id}/keys/{key_id}/permanent")
+async def delete_user_key(user_id: uuid.UUID, key_id: uuid.UUID, request: Request, session: Db, admin: PortalAdmin):
+    await keys.delete_key(session, admin, key_id, client_ip(request))
+    return render(
+        request, "partials/keys_table.html", keys=await keys.list_keys(session, user_id), mine=False, owner_id=user_id
+    )
+
+
 @router.get("/plugins")
 async def plugins_page(request: Request, principal: PortalAdmin):
     return render(request, "plugins.html", principal=principal, plugins=plugins.listing(request.app.state.plugins))

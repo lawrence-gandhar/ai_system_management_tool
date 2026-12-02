@@ -32,6 +32,11 @@ async def revoke_my_key(key_id: uuid.UUID, request: Request, session: Db, princi
     return service.serialize(key)
 
 
+@me_router.delete("/{key_id}/permanent", status_code=204)
+async def delete_my_key(key_id: uuid.UUID, request: Request, session: Db, principal: CurrentUser):
+    await service.delete_key(session, principal, key_id, client_ip(request))
+
+
 @router.get("/users/{user_id}/api-keys", response_model=list[ApiKeyOut])
 async def list_user_keys(user_id: uuid.UUID, session: Db, _: Admin):
     await get_user(session, user_id)
@@ -42,3 +47,8 @@ async def list_user_keys(user_id: uuid.UUID, session: Db, _: Admin):
 async def revoke_any_key(key_id: uuid.UUID, request: Request, session: Db, admin: Admin):
     key = await service.revoke_key(session, admin, key_id, client_ip(request))
     return service.serialize(key)
+
+
+@router.delete("/api-keys/{key_id}/permanent", status_code=204)
+async def delete_any_key(key_id: uuid.UUID, request: Request, session: Db, admin: Admin):
+    await service.delete_key(session, admin, key_id, client_ip(request))

@@ -113,8 +113,15 @@
     let recorder = null;
     button.addEventListener("click", async () => {
       if (recorder) return recorder.stop();
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null);
-      if (!stream) return text(status, "Microphone unavailable");
+      // Browsers expose the microphone only over HTTPS or on localhost.
+      if (!window.isSecureContext) return text(status, "Recording needs HTTPS. Open the portal over https:// or upload an audio file.");
+      if (!navigator.mediaDevices || !window.MediaRecorder) return text(status, "This browser cannot record audio. Upload an audio file instead.");
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (error) {
+        return text(status, `Microphone unavailable: ${error.message || error.name}`);
+      }
       const chunks = [];
       recorder = new MediaRecorder(stream);
       recorder.ondataavailable = (e) => chunks.push(e.data);
@@ -225,9 +232,30 @@
     });
   }
 
-  document.addEventListener("click", (e) => {
+  // navigator.clipboard exists only in secure contexts; the portal may be served over plain HTTP.
+  async function copyText(value) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(value);
+    const field = Object.assign(document.createElement("textarea"), { value, readOnly: true });
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    document.body.append(field);
+    field.select();
+    const copied = document.execCommand("copy");
+    field.remove();
+    if (!copied) throw new Error("copy blocked");
+  }
+
+  document.addEventListener("click", async (e) => {
     const button = e.target.closest("[data-copy]");
-    if (button) navigator.clipboard.writeText(button.dataset.copy).then(() => text(button, "Copied"));
+    if (!button) return;
+    try {
+      await copyText(button.dataset.copy);
+      text(button, "Copied");
+    } catch {
+      const key = button.parentElement.querySelector("code.key");
+      if (key) window.getSelection().selectAllChildren(key);
+      text(button, "Press Ctrl+C");
+    }
   });
   document.addEventListener("change", (e) => {
     const form = e.target.closest("[data-analytics-filters]");

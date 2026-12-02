@@ -101,5 +101,25 @@ async def revoke_key(session: AsyncSession, actor: Principal, key_id: uuid.UUID,
     return key
 
 
+async def delete_key(session: AsyncSession, actor: Principal, key_id: uuid.UUID, ip: str | None) -> None:
+    """Removes a revoked key's entry; its request logs stay, no longer linked to a key."""
+    key = await session.get(ApiKey, key_id)
+    if key is None or (key.user_id != actor.user_id and not actor.is_admin):
+        raise ApiError(404, "api_key_not_found", "API key not found")
+    if key.revoked_at is None:
+        raise ApiError(409, "api_key_not_revoked", "revoke the key before deleting it")
+    audit.record(
+        session,
+        actor.user_id,
+        "api_key.deleted",
+        target_type="api_key",
+        target_id=key.id,
+        details={"owner_id": str(key.user_id), "name": key.name},
+        ip=ip,
+    )
+    await session.delete(key)
+    await session.commit()
+
+
 def serialize(key: ApiKey) -> ApiKeyOut:
     return ApiKeyOut.model_validate(key)

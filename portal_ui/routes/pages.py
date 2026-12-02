@@ -147,6 +147,12 @@ async def revoke_key(key_id: uuid.UUID, request: Request, session: Db, principal
     return await _keys_table(request, session, principal)
 
 
+@router.delete("/keys/{key_id}/permanent")
+async def delete_key(key_id: uuid.UUID, request: Request, session: Db, principal: PortalUser):
+    await keys.delete_key(session, principal, key_id, client_ip(request))
+    return await _keys_table(request, session, principal)
+
+
 @router.get("/playground")
 async def playground(request: Request, session: Db, principal: PortalUser):
     await request.app.state.model_sync.run()

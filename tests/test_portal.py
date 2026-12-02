@@ -140,6 +140,21 @@ async def test_key_creation_flow_shows_secret_once(app, client):
     assert secret not in (await client.get("/portal/keys")).text
 
 
+async def test_revoked_key_can_be_deleted_from_the_portal(app, client):
+    await make_user(app, "a@example.com")
+    await _portal_login(client, "a@example.com")
+    model_id = await start_model(app, "llm")
+    created = await client.post(
+        "/portal/keys", data={"name": "ci", "service": "llm", "model_ids": [model_id]}, headers=_csrf(client)
+    )
+    assert "Delete</button>" not in created.text
+    key_id = re.search(r"/portal/keys/([0-9a-f-]{36})", created.text).group(1)
+    revoked = await client.delete(f"/portal/keys/{key_id}", headers=_csrf(client))
+    assert "Delete</button>" in revoked.text
+    deleted = await client.delete(f"/portal/keys/{key_id}/permanent", headers=_csrf(client))
+    assert "No keys yet" in deleted.text
+
+
 async def test_output_is_escaped(app, client):
     await make_user(app, "admin@example.com", "admin")
     async with app.state.db.session() as session:

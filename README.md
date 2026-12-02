@@ -43,6 +43,8 @@ Generate secrets with `python -c "import secrets; print(secrets.token_urlsafe(48
 
 To serve the local network in development mode, use `.claude/skills/run-system/run_system.sh` (see [Deployment](docs/modules/deployment.md)).
 
+Microphone recording in the Playground works only over HTTPS (`COOKIE_SECURE=true` with the script above) or on `localhost`.
+
 ## Calling the services
 
 Create an API key in the portal for one service and its started models, then:

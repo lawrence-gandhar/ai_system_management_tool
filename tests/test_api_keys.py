@@ -1,3 +1,4 @@
+import uuid
 from datetime import UTC, datetime, timedelta
 
 from tests.conftest import add_model, create_api_key, make_user, start_model
@@ -195,3 +196,38 @@ async def test_only_revoked_keys_can_be_deleted_and_logs_are_kept(app, client, s
     assert (await client.delete(path, headers=headers)).status_code == 404
     audit = await client.get("/api/v1/admin/audit", headers=admin, params={"action": "api_key.deleted"})
     assert len(audit.json()["items"]) == 1
+
+
+async def test_owner_can_reveal_key_which_is_stored_encrypted(app, client, staff):
+    _, headers = staff
+    created = (await _create_key(client, headers, app)).json()
+    revealed = await client.get(f"/api/v1/me/api-keys/{created['id']}/reveal", headers=headers)
+    assert revealed.status_code == 200 and revealed.json() == {"key": created["key"]}
+    assert revealed.headers["cache-control"] == "no-store"
+    async with app.state.db.session() as session:
+        from sqlalchemy import select
+        from sqlalchemy.orm import undefer
+
+        from app.db.models import ApiKey
+
+        stored = (await session.scalars(select(ApiKey).options(undefer(ApiKey.key_encrypted)))).one()
+        assert created["key"] not in stored.key_encrypted
+
+
+async def test_reveal_is_owner_only_and_refused_for_revoked_or_legacy_keys(app, client, staff, admin):
+    _, headers = staff
+    created = (await _create_key(client, headers, app)).json()
+    url = f"/api/v1/me/api-keys/{created['id']}/reveal"
+    other = await client.get(url, headers=admin)
+    assert other.status_code == 404 and other.json()["error"]["code"] == "api_key_not_found"
+    assert (await client.get(url, headers={"Authorization": f"Bearer {created['key']}"})).status_code == 401
+    async with app.state.db.session() as session:
+        from app.db.models import ApiKey
+
+        (await session.get(ApiKey, uuid.UUID(created["id"]))).key_encrypted = None
+        await session.commit()
+    legacy = await client.get(url, headers=headers)
+    assert legacy.status_code == 409 and legacy.json()["error"]["code"] == "api_key_not_recoverable"
+    await client.delete(f"/api/v1/me/api-keys/{created['id']}", headers=headers)
+    revoked = await client.get(url, headers=headers)
+    assert revoked.status_code == 409 and revoked.json()["error"]["code"] == "api_key_revoked"

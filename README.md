@@ -47,7 +47,7 @@ Microphone recording in the Playground works only over HTTPS (`COOKIE_SECURE=tru
 
 ## Calling the services
 
-Create an API key in the portal for one service and its started models, then:
+Create an API key in the portal for one service and its started models (keys stay masked on the API keys page; the eye button shows one again), then:
 
 | Service | Routes |
 | --- | --- |

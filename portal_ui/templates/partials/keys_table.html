@@ -2,17 +2,21 @@
 {% if new_key %}
 <section class="card secret">
   <h2>Copy your new key now</h2>
-  <p>This is the only time <strong>{{ new_key_name }}</strong> will be shown.</p>
+  <p><strong>{{ new_key_name }}</strong> can be shown again later with the eye button in your key list.</p>
   <code class="key">{{ new_key }}</code> <button class="secondary" data-copy="{{ new_key }}">Copy</button>
 </section>
 {% endif %}
 <section class="card">
   <h2>{{ 'Your keys' if mine else 'Keys' }}</h2>
   {% if keys %}
-  <table><thead><tr><th>Name</th><th>Prefix</th><th>Service</th><th>Models</th><th>Created</th><th>Last used</th><th>Expires</th><th>Status</th><th></th></tr></thead><tbody>
+  <table><thead><tr><th>Name</th><th>Key</th><th>Service</th><th>Models</th><th>Created</th><th>Last used</th><th>Expires</th><th>Status</th><th></th></tr></thead><tbody>
   {% for k in keys %}
     <tr>
-      <td>{{ k.name }}</td><td><code>vk_{{ k.prefix }}</code></td><td>{{ k.services | join(', ') | upper }}</td>
+      <td>{{ k.name }}</td><td>{% if mine and not k.revoked_at %}<span class="key-cell" data-key-cell data-reveal-url="/portal/keys/{{ k.id }}/reveal">
+        <code class="key" data-key-value data-mask="vk_{{ k.prefix }}_••••••••••••">vk_{{ k.prefix }}_••••••••••••</code>
+        <button type="button" class="icon-btn" data-key-toggle aria-label="Show key" aria-pressed="false" title="Show key"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button type="button" class="secondary" data-key-copy hidden>Copy</button></span>
+        {% else %}<code>vk_{{ k.prefix }}</code>{% endif %}</td><td>{{ k.services | join(', ') | upper }}</td>
       <td>{% if k.restricted %}{% for x in k.models %}{{ m.badge(x.name, 'info') }} {% else %}<span class="muted">none left</span>{% endfor %}{% else %}<span class="muted">all granted models</span>{% endif %}</td>
       <td>{{ m.dt(k.created_at) }}</td><td>{{ m.dt(k.last_used_at) }}</td><td>{{ m.dt(k.expires_at) }}</td>
       <td>{% if k.revoked_at %}<span class="badge err">revoked</span>{% else %}<span class="badge ok">active</span>{% endif %}</td>

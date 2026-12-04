@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import JSON, Column, ForeignKey, String, Table, false
+from sqlalchemy import JSON, Column, ForeignKey, String, Table, Text, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.types import utcnow
@@ -24,6 +24,7 @@ class ApiKey(Base):
     name: Mapped[str] = mapped_column(String(100))
     prefix: Mapped[str] = mapped_column(String(16), unique=True, index=True)
     key_hash: Mapped[str] = mapped_column(String(64))
+    key_encrypted: Mapped[str | None] = mapped_column(Text, deferred=True)
     services: Mapped[list[str]] = mapped_column(JSON)
     restricted: Mapped[bool] = mapped_column(default=False, server_default=false())
     models: Mapped[list[AIModel]] = relationship(secondary=api_key_models, lazy="selectin", order_by=AIModel.name)

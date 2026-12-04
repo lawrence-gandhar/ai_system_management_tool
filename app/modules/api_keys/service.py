@@ -3,11 +3,12 @@ from collections.abc import Sequence
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import undefer
 from voice_plugin_sdk import ApiError
 
 from app.core.config import Settings
 from app.core.deps import Principal
-from app.core.security import generate_api_key
+from app.core.security import decrypt_api_key, encrypt_api_key, generate_api_key
 from app.core.types import utcnow
 from app.db.models import AIModel, ApiKey, ServiceGrant
 from app.modules.api_keys.schemas import ApiKeyCreate, ApiKeyOut
@@ -55,6 +56,7 @@ async def create_key(
         name=data.name,
         prefix=material.prefix,
         key_hash=material.digest,
+        key_encrypted=encrypt_api_key(settings, material.key),
         services=[data.service],
         restricted=True,
         models=chosen,
@@ -99,6 +101,23 @@ async def revoke_key(session: AsyncSession, actor: Principal, key_id: uuid.UUID,
         )
         await session.commit()
     return key
+
+
+async def reveal_key(
+    session: AsyncSession, settings: Settings, actor: Principal, key_id: uuid.UUID, ip: str | None
+) -> str:
+    stmt = select(ApiKey).options(undefer(ApiKey.key_encrypted)).where(ApiKey.id == key_id)
+    key = await session.scalar(stmt)
+    if key is None or key.user_id != actor.user_id:
+        raise ApiError(404, "api_key_not_found", "API key not found")
+    if key.revoked_at is not None:
+        raise ApiError(409, "api_key_revoked", "a revoked key cannot be revealed")
+    secret = decrypt_api_key(settings, key.key_encrypted) if key.key_encrypted else None
+    if secret is None:
+        raise ApiError(409, "api_key_not_recoverable", "this key was created before keys could be revealed; create a new key to use the eye button")
+    audit.record(session, actor.user_id, "api_key.revealed", target_type="api_key", target_id=key.id, ip=ip)
+    await session.commit()
+    return secret
 
 
 async def delete_key(session: AsyncSession, actor: Principal, key_id: uuid.UUID, ip: str | None) -> None:

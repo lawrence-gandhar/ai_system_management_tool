@@ -2,7 +2,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import ValidationError
 from voice_plugin_sdk import SERVICES, ApiError
 
@@ -140,6 +140,18 @@ async def create_key(
         session, settings, request.app.state.runtimes, principal, body, client_ip(request)
     )
     return await _keys_table(request, session, principal, new_key=secret, new_key_name=key.name)
+
+
+@router.get("/keys/{key_id}/reveal")
+async def reveal_key(
+    key_id: uuid.UUID,
+    request: Request,
+    session: Db,
+    principal: PortalUser,
+    settings: Settings = Depends(get_settings_dep),
+):
+    secret = await keys.reveal_key(session, settings, principal, key_id, client_ip(request))
+    return JSONResponse({"key": secret}, headers={"Cache-Control": "no-store"})
 
 
 @router.delete("/keys/{key_id}")

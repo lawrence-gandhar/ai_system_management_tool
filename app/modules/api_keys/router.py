@@ -1,10 +1,10 @@
 import uuid
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 
 from app.core.deps import Admin, CurrentUser, Db, client_ip, get_settings_dep
 from app.modules.api_keys import service
-from app.modules.api_keys.schemas import ApiKeyCreate, ApiKeyCreated, ApiKeyOut
+from app.modules.api_keys.schemas import ApiKeyCreate, ApiKeyCreated, ApiKeyOut, ApiKeyRevealed
 from app.modules.users.service import get_user
 
 me_router = APIRouter(prefix="/me/api-keys", tags=["me"])
@@ -24,6 +24,19 @@ async def create_my_key(
         session, settings, request.app.state.runtimes, principal, body, client_ip(request)
     )
     return ApiKeyCreated(**service.serialize(key).model_dump(), key=secret)
+
+
+@me_router.get("/{key_id}/reveal", response_model=ApiKeyRevealed)
+async def reveal_my_key(
+    key_id: uuid.UUID,
+    request: Request,
+    response: Response,
+    session: Db,
+    principal: CurrentUser,
+    settings=Depends(get_settings_dep),
+):
+    response.headers["Cache-Control"] = "no-store"
+    return ApiKeyRevealed(key=await service.reveal_key(session, settings, principal, key_id, client_ip(request)))
 
 
 @me_router.delete("/{key_id}", response_model=ApiKeyOut)

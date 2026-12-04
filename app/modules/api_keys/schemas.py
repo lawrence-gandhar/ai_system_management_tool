@@ -46,3 +46,7 @@ class ApiKeyOut(BaseModel):
 
 class ApiKeyCreated(ApiKeyOut):
     key: str
+
+
+class ApiKeyRevealed(BaseModel):
+    key: str

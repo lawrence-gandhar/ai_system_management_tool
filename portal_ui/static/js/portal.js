@@ -245,6 +245,41 @@
     if (!copied) throw new Error("copy blocked");
   }
 
+  async function toggleKey(button) {
+    const cell = button.closest("[data-key-cell]");
+    const value = cell.querySelector("[data-key-value]");
+    const copy = cell.querySelector("[data-key-copy]");
+    const show = button.getAttribute("aria-pressed") !== "true";
+    if (show) {
+      button.disabled = true;
+      try {
+        const response = await fetch(cell.dataset.revealUrl, { headers: { Accept: "application/json" }, cache: "no-store" });
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error?.message || "could not reveal the key");
+        value.textContent = (await response.json()).key;
+        copy.dataset.copy = value.textContent;
+      } catch (err) {
+        value.textContent = err.message;
+        setTimeout(() => { value.textContent = value.dataset.mask; }, 6000);
+        return;
+      } finally {
+        button.disabled = false;
+      }
+    } else {
+      value.textContent = value.dataset.mask;
+      delete copy.dataset.copy;
+    }
+    copy.hidden = !show;
+    text(copy, "Copy");
+    button.setAttribute("aria-pressed", String(show));
+    button.setAttribute("aria-label", show ? "Hide key" : "Show key");
+    button.title = show ? "Hide key" : "Show key";
+  }
+
+  document.addEventListener("click", (e) => {
+    const toggle = e.target.closest("[data-key-toggle]");
+    if (toggle) toggleKey(toggle);
+  });
+
   document.addEventListener("click", async (e) => {
     const button = e.target.closest("[data-copy]");
     if (!button) return;

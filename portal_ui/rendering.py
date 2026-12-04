@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import Request, Response
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
@@ -61,6 +62,8 @@ class PortalRoute(APIRoute):
             try:
                 return await original(request)
             except HTTPException as exc:
+                if "application/json" in request.headers.get("Accept", ""):
+                    return JSONResponse({"error": {"message": str(exc.detail)}}, status_code=exc.status_code)
                 if request.headers.get("HX-Request"):
                     return flash(request, str(exc.detail))
                 response = render(request, "error.html", message=str(exc.detail), status=exc.status_code)

@@ -133,6 +133,7 @@ meter::-moz-meter-bar { background: var(--ok); } meter:-moz-meter-sub-optimum::-
 td progress { width: 6rem; }
 pre.output { white-space: pre-wrap; background: var(--surface-2); border: 1px solid var(--line); padding: var(--s3); border-radius: var(--radius); min-height: 3rem; font: .85rem var(--mono); }
 code.key { padding: .4rem .7rem; word-break: break-all; }
+.key-cell { display: inline-flex; align-items: center; gap: .4rem; flex-wrap: wrap; } .key-cell code.key { padding: .2rem .5rem; }
 .pager { display: flex; gap: var(--s3); align-items: center; margin-top: var(--s3); color: var(--muted); font-size: .85rem; }
 .htmx-request .skeleton, .skeleton { background: linear-gradient(90deg, var(--surface-3), var(--surface-2), var(--surface-3)); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: var(--radius); min-height: 1.5rem; }
 @keyframes shimmer { to { background-position: -200% 0; } }
@@ -168,7 +169,7 @@ body:not(.app) .auth { min-height: 100vh; background: radial-gradient(1200px 500
 .repo-link { display: inline-flex; align-items: center; gap: var(--s1); max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .size { display: grid; line-height: 1.25; text-align: right; font-variant-numeric: tabular-nums; } .size small { color: var(--muted); font-size: .72rem; }
 .inspect { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s3) var(--s4); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); font-size: .85rem; }
-.inspect[hidden] { display: none; }
+.inspect[hidden] { display: none; } [hidden] { display: none !important; }
 form.inline label.grow { flex: 1 1 320px; }
 
 fieldset.grow { flex: 1 1 320px; }

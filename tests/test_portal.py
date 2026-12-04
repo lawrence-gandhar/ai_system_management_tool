@@ -126,7 +126,7 @@ async def test_htmx_actions_require_csrf(app, client):
     assert "CSRF" in response.text
 
 
-async def test_key_creation_flow_shows_secret_once(app, client):
+async def test_key_creation_flow_keeps_secret_masked_until_revealed(app, client):
     await make_user(app, "a@example.com")
     await _portal_login(client, "a@example.com")
     model_id = await start_model(app, "llm")
@@ -136,8 +136,12 @@ async def test_key_creation_flow_shows_secret_once(app, client):
         "/portal/keys", data={"name": "ci", "service": "llm", "model_ids": [model_id]}, headers=_csrf(client)
     )
     secret = re.search(r"vk_[0-9a-f]{8}_[\w-]+", created.text).group(0)
-    assert "only time" in created.text
-    assert secret not in (await client.get("/portal/keys")).text
+    assert "eye button" in created.text
+    listing = (await client.get("/portal/keys")).text
+    assert secret not in listing and "data-key-toggle" in listing
+    key_id = re.search(r"/portal/keys/([0-9a-f-]{36})/reveal", listing).group(1)
+    revealed = await client.get(f"/portal/keys/{key_id}/reveal")
+    assert revealed.json() == {"key": secret} and revealed.headers["cache-control"] == "no-store"
 
 
 async def test_revoked_key_can_be_deleted_from_the_portal(app, client):
@@ -323,3 +327,12 @@ async def test_project_pages(app, client):
     deleted = await client.delete(url, headers=_csrf(client))
     assert deleted.headers["HX-Redirect"] == "/portal/projects"
     assert (await client.get(url)).status_code == 404
+
+
+async def test_reveal_errors_are_json_when_requested(app, client):
+    await make_user(app, "a@example.com")
+    await _portal_login(client, "a@example.com")
+    response = await client.get(
+        "/portal/keys/00000000-0000-0000-0000-000000000000/reveal", headers={"Accept": "application/json"}
+    )
+    assert response.status_code == 404 and response.json()["error"]["message"] == "API key not found"

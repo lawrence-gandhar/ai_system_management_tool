@@ -9,6 +9,7 @@ from typing import NamedTuple
 import anyio.to_thread
 import bcrypt
 import jwt
+from cryptography.fernet import Fernet, InvalidToken
 from voice_plugin_sdk import ApiError
 
 from app.core.config import Settings
@@ -72,6 +73,22 @@ class ApiKeyMaterial(NamedTuple):
 
 def hash_api_key(settings: Settings, key: str) -> str:
     return hmac.new(settings.api_key_pepper.get_secret_value().encode(), key.encode(), hashlib.sha256).hexdigest()
+
+
+def _vault(settings: Settings) -> Fernet:
+    digest = hashlib.sha256(b"api-key-vault:" + settings.api_key_pepper.get_secret_value().encode()).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def encrypt_api_key(settings: Settings, key: str) -> str:
+    return _vault(settings).encrypt(key.encode()).decode()
+
+
+def decrypt_api_key(settings: Settings, token: str) -> str | None:
+    try:
+        return _vault(settings).decrypt(token.encode()).decode()
+    except InvalidToken:
+        return None
 
 
 def generate_api_key(settings: Settings) -> ApiKeyMaterial:

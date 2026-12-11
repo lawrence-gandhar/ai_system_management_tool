@@ -22,3 +22,5 @@ Server-rendered Jinja2 pages with HTMX, plain CSS and a small JS file. One UI fo
 
 ## Live pages
 `/portal/system` (admin) polls `/portal/system/resources` every 5s and shows resources, history, model inventory and model adoption. `/portal/ollama` (admin) refreshes the server status every 5s and shows its history and life-cycle events. See [System](system.md).
+
+Request, error and token counts on the dashboard, analytics and model-usage pages are shown in short form (`1.5K`, `1.3M`, `2.5B`); hovering shows the exact number (`compact` filter and `count` macro in `portal_ui`).

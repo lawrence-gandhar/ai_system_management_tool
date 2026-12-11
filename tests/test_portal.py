@@ -336,3 +336,11 @@ async def test_reveal_errors_are_json_when_requested(app, client):
         "/portal/keys/00000000-0000-0000-0000-000000000000/reveal", headers={"Accept": "application/json"}
     )
     assert response.status_code == 404 and response.json()["error"]["message"] == "API key not found"
+
+
+def test_compact_counts():
+    from portal_ui.rendering import compact
+
+    assert [compact(n) for n in (None, 999, 1000, 1519, 1_311_060, 999_949, 999_950, 2_500_000_000, -1500)] == [
+        "0", "999", "1K", "1.5K", "1.3M", "999.9K", "1M", "2.5B", "-1.5K",
+    ]

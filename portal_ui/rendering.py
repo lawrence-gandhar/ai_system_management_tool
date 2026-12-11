@@ -21,8 +21,21 @@ def runtime_alerts(request: Request) -> dict[str, Any]:
     return {"runtime_alerts": offline}
 
 
+def compact(value: int | float | None) -> str:
+    number = int(value or 0)
+    sign, scaled = ("-" if number < 0 else ""), float(abs(number))
+    if scaled < 1000:
+        return f"{sign}{int(scaled)}"
+    for suffix in ("K", "M", "B"):
+        scaled /= 1000
+        if round(scaled, 1) < 1000 or suffix == "B":
+            return f"{sign}{scaled:.1f}".removesuffix(".0") + suffix
+    return f"{sign}{scaled:.1f}"
+
+
 templates = Jinja2Templates(directory=BASE / "templates", context_processors=[runtime_alerts])
 templates.env.filters["duration"] = human
+templates.env.filters["compact"] = compact
 templates.env.globals["nav"] = (
     ("Dashboard", "/portal/", False, "layout"),
     ("Projects", "/portal/projects", False, "folder"),

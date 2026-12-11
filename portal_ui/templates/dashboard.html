@@ -4,9 +4,9 @@
 {% block content %}
 {% call m.header("Your usage", "Activity across your account over the last 30 days.") %}{% endcall %}
 <div class="stats">
-  {{ m.stat("Requests", summary.requests) }}
-  {{ m.stat("Errors", summary.errors) }}
-  {{ m.stat("Tokens", summary.prompt_tokens + summary.completion_tokens) }}
+  {{ m.stat("Requests", summary.requests, counted=True) }}
+  {{ m.stat("Errors", summary.errors, counted=True) }}
+  {{ m.stat("Tokens", summary.prompt_tokens + summary.completion_tokens, counted=True) }}
   {{ m.stat("Characters spoken", summary.characters) }}
   {{ m.stat("Audio seconds", summary.audio_seconds) }}
   {{ m.stat("Avg latency (ms)", summary.avg_latency_ms) }}
